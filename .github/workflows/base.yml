@@ -40,16 +40,22 @@ jobs:
           echo "::notice title=memoria-${{ matrix.arch }}::$report"
 
       - name: Testar boot BIOS
-        run: scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode bios
+        run: |
+          set -o pipefail
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode bios | tee bios.txt
+          echo "::notice title=bios-${{ matrix.arch }}::$(tail -n 2 bios.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"
 
       - name: Testar boot UEFI
         if: matrix.arch == 'amd64'
-        run: scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode uefi
+        run: |
+          set -o pipefail
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode uefi | tee uefi.txt
+          echo "::notice title=uefi-${{ matrix.arch }}::$(tail -n 2 uefi.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"
 
       - name: Publicar o log do teste em caso de falha
         if: failure()
         run: |
-          for f in test-results/serial-*.log; do
+          for f in bios.txt uefi.txt test-results/serial-*.log; do
             [ -s "$f" ] || continue
             tail=$(tail -c 3000 "$f" | tr -d '\r' | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
             echo "::error title=$(basename "$f")::$tail"
