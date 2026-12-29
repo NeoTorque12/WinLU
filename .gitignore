@@ -1,0 +1,31 @@
+# Temporários e builds
+*.o
+*.a
+*.so
+*.exe
+*.dll
+*.msi
+*.apk
+*.deb
+*.AppImage
+
+# IDEs e editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Logs e caches
+*.log
+__pycache__/
+*.pyc
+node_modules/
+
+# Arquivos de configuração local
+.env
+*.local
