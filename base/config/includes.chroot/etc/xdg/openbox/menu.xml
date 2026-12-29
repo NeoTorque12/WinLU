@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Projeto WinLU -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="WinLU">
+    <item label="Terminal"><action name="Execute"><command>xterm</command></action></item>
+    <item label="Diagnóstico"><action name="Execute"><command>xterm -hold -e winlu-diag</command></action></item>
+    <item label="Processos (htop)"><action name="Execute"><command>xterm -e htop</command></action></item>
+    <separator />
+    <item label="Reiniciar"><action name="Execute"><command>systemctl reboot</command></action></item>
+    <item label="Desligar"><action name="Execute"><command>systemctl poweroff</command></action></item>
+  </menu>
+</openbox_menu>

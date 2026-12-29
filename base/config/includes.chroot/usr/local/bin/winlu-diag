@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+#
+# Resumo de hardware, memória e processos. Uso: winlu-diag
+PATH="$PATH:/usr/sbin:/sbin"
+
+titulo() { printf '\n== %s ==\n' "$1"; }
+
+titulo "Sistema"
+printf 'Kernel: %s (%s)\n' "$(uname -r)" "$(uname -m)"
+titulo "Processador"
+lscpu | grep -E '^(Model name|CPU\(s\)|Architecture)'
+titulo "Memória"
+free -h
+titulo "Discos"
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+titulo "Dispositivos PCI"
+lspci
+titulo "Processos (maior uso de memória)"
+ps -eo pid,user,rss,comm --sort=-rss | head -n 11
+
+printf '\nDetalhes: sudo lshw -short | sudo dmidecode | lsusb | htop\n'
