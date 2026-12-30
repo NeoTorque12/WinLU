@@ -32,7 +32,7 @@ jobs:
       - name: Preparar o QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick
           sudo chmod 666 /dev/kvm
 
       - name: Testar (medição com 2 GB)
@@ -41,6 +41,28 @@ jobs:
           size=$(stat -c %s out/winlu-${{ matrix.arch }}.iso)
           report=$( (echo "iso_bytes=$size"; cat test-results/memoria.txt) | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
           echo "::notice title=memoria-${{ matrix.arch }}::$report"
+
+      - name: Publicar as capturas de tela
+        if: always()
+        run: |
+          # Em pedaços, para poder conferir as telas pela API de checks.
+          for f in test-results/{login,desktop,menu}.ppm; do
+            [ -s "$f" ] || continue
+            n=$(basename "$f" .ppm)
+            convert "$f" -resize 800x -quality 55 "test-results/$n.jpg"
+          done
+
+      - name: Capturas (login)
+        if: always()
+        run: scripts/annotate-image.sh test-results/login.jpg login-${{ matrix.arch }}
+
+      - name: Capturas (área de trabalho)
+        if: always()
+        run: scripts/annotate-image.sh test-results/desktop.jpg desktop-${{ matrix.arch }}
+
+      - name: Capturas (menu)
+        if: always()
+        run: scripts/annotate-image.sh test-results/menu.jpg menu-${{ matrix.arch }}
 
       - name: Testar boot BIOS
         run: |
