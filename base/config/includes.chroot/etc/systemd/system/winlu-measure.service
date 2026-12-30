@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+[Unit]
+Description=Medição de memória do WinLU (somente testes)
+ConditionKernelCommandLine=winlu.measure
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/winlu-measure
+
+[Install]
+WantedBy=multi-user.target

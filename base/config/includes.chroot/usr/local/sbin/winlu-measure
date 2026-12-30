@@ -1,0 +1,35 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+#
+# Usado só nos testes (parâmetro de kernel "winlu.measure"): espera a sessão
+# gráfica, deixa o sistema assentar e envia um relatório pela porta serial.
+OUT=/dev/ttyS0
+
+i=0
+until pgrep -x openbox >/dev/null; do
+    i=$((i + 1))
+    if [ "$i" -gt 300 ]; then
+        { echo "WINLU-FAIL: sessão gráfica não iniciou"; journalctl -b -n 80 --no-pager
+          cat /home/winlu/.local/share/xorg/Xorg.0.log /var/log/Xorg.0.log 2>/dev/null | tail -n 60
+        } > "$OUT"
+        exit 1
+    fi
+    sleep 1
+done
+sleep 90
+
+{
+    echo "WINLU-BEGIN"
+    awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2}
+         END{printf "total_mib=%d\nused_mib=%d\navailable_mib=%d\n", t/1024, (t-a)/1024, a/1024}' /proc/meminfo
+    pgrep -x Xorg >/dev/null && echo "xorg=ok" || echo "xorg=FALTA"
+    for c in winlu-diag free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
+        PATH="$PATH:/usr/sbin:/sbin" command -v "$c" >/dev/null || echo "ferramenta_ausente=$c"
+    done
+    echo "--- free -m"
+    free -m
+    echo "--- processos por RSS (KiB)"
+    ps -eo rss,user,comm --sort=-rss | head -n 16
+    echo "WINLU-END"
+} > "$OUT"

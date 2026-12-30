@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+set -e
+systemctl enable winlu-measure.service
+systemctl set-default graphical.target

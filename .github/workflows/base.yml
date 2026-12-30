@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+name: base
+
+on:
+  push:
+    paths: ['base/**', 'scripts/**', '.github/workflows/base.yml']
+  pull_request:
+    paths: ['base/**', 'scripts/**', '.github/workflows/base.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, i386]
+    runs-on: ubuntu-24.04
+    env:
+      # A imagem 32-bit é testada com uma CPU sem modo 64-bit (e sem SSE2).
+      CPU_ARG: ${{ matrix.arch == 'i386' && '--cpu pentium3' || '' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir a ISO
+        run: scripts/build-docker.sh ${{ matrix.arch }}
+
+      - name: Preparar o QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso
+          sudo chmod 666 /dev/kvm
+
+      - name: Testar (medição com 2 GB)
+        run: |
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode measure $CPU_ARG
+          size=$(stat -c %s out/winlu-${{ matrix.arch }}.iso)
+          report=$( (echo "iso_bytes=$size"; cat test-results/memoria.txt) | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+          echo "::notice title=memoria-${{ matrix.arch }}::$report"
+
+      - name: Testar boot BIOS
+        run: |
+          set -o pipefail
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode bios $CPU_ARG | tee bios.txt
+          echo "::notice title=bios-${{ matrix.arch }}::$(tail -n 2 bios.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"
+
+      - name: Testar boot UEFI
+        if: matrix.arch == 'amd64'
+        run: |
+          set -o pipefail
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode uefi $CPU_ARG | tee uefi.txt
+          echo "::notice title=uefi-${{ matrix.arch }}::$(tail -n 2 uefi.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"
+
+      - name: Publicar o log do teste em caso de falha
+        if: failure()
+        run: |
+          for f in bios.txt uefi.txt test-results/serial-*.log; do
+            [ -s "$f" ] || continue
+            tail=$(tail -c 3000 "$f" | tr -d '\r' | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::error title=$(basename "$f")::$tail"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: winlu-${{ matrix.arch }}
+          path: |
+            out/
+            test-results/
+          if-no-files-found: ignore

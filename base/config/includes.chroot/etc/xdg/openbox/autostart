@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+xsetroot -solid '#1e3a5f'
+xterm -geometry 90x30+40+40 -T 'WinLU - Diagnóstico' -e sh -c 'winlu-diag; exec bash' &

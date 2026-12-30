@@ -29,3 +29,7 @@ node_modules/
 # Arquivos de configuração local
 .env
 *.local
+
+# Saídas de build e teste
+out/
+test-results/
