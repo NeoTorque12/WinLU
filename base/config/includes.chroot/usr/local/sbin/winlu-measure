@@ -85,3 +85,7 @@ testar_exe() {  # $1 = 32 ou 64
     sleep 5
     echo "WINLU-END"
 } > "$OUT"
+
+# Ao terminar o serviço, o systemd encerraria os programas abertos acima.
+# Ficam abertos até o teste capturar a tela e desligar a máquina.
+sleep 600
