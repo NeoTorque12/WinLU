@@ -50,7 +50,7 @@ O projeto está em desenvolvimento. Se quiser ajudar:
 
 ## Aviso importante
 
-Este é um projeto ambicioso. Compatibilidade total com todos os programas Windows, Linux e Android não é garantida (especialmente anti-cheats de kernel e softwares que dependem de drivers proprietários específicos).
+Compatibilidade total com todos os programas Windows, Linux e Android não é garantida (especialmente anti-cheats de kernel e softwares que dependem de drivers proprietários específicos).
 
 ## Licença
 
