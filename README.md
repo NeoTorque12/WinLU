@@ -14,9 +14,12 @@ O WinLU não é apenas mais uma distro Linux com visual de Windows. O objetivo �
 
 ## Status atual
 
-Projeto em fase inicial de definição de arquitetura e documentação.
+Etapa 1: base mínima bootável (Debian live, Xorg + Openbox). Ainda não há os recursos da visão abaixo.
 
-Ainda não há código funcional. Estamos organizando a visão, requisitos e arquitetura antes de começar a implementação.
+- [Como construir](docs/BUILD.md)
+- [Como testar](docs/TESTING.md)
+- [Consumo de RAM](docs/RAM.md)
+- [Decisões técnicas](architecture/0001-base-minima.md)
 
 ## Arquitetura planejada (resumo)
 
@@ -32,6 +35,8 @@ Ainda não há código funcional. Estamos organizando a visão, requisitos e arq
 
 ```
 WinLU/
+├── base/                  # Configuração e build da imagem
+├── scripts/               # Build em Docker e testes
 ├── docs/                  # Documentação e visão do projeto
 ├── architecture/          # Decisões e diagramas de arquitetura
 ├── design/                # Identidade visual, logos, conceitos de UI (Gemini)
