@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Instala um pacote .deb mostrando o progresso.
+exec lxterminal --title="Instalar pacote" -e sh -c 'sudo apt-get install "$(realpath "$1")"; echo; printf "Enter para fechar "; read -r _' sh "$1"

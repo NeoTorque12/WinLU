@@ -18,6 +18,17 @@ while true; do
     janela=$(timeout 60 xdotool search --sync --name '^Weston Compositor' | head -n1)
     [ -n "$janela" ] && xdotool windowminimize "$janela"
     WAYLAND_DISPLAY=winlu-android waydroid session start &
+    (
+        until [ "$(waydroid prop get sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 5; done
+        [ -z "$janela" ] || xdotool set_window --name Android "$janela"
+        waydroid prop set persist.sys.locale pt-BR
+        # No sistema live não: a instalação ocuparia RAM.
+        apk=/usr/share/winlu/instaladores/Brave.apk
+        if ! grep -q boot=live /proc/cmdline && [ -f "$apk" ] &&
+            ! waydroid app list 2>/dev/null | grep -q com.brave.browser; then
+            waydroid app install "$apk"
+        fi
+    ) &
     wait "$compositor"
     waydroid session stop
     sleep 5

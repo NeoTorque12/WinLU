@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+[Desktop Entry]
+Type=Application
+Name=Instalar pacote .deb
+Exec=winlu-deb %f
+Icon=winlu
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.debian.binary-package;

@@ -1,0 +1,7 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Salva uma captura da tela em Imagens.
+pasta=$(xdg-user-dir PICTURES)
+mkdir -p "$pasta"
+exec scrot "$pasta/captura-%Y%m%d-%H%M%S.png"

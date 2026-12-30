@@ -22,7 +22,7 @@ jobs:
     env:
       # A imagem 32-bit é testada com uma CPU sem modo 64-bit (e sem SSE2).
       CPU_ARG: ${{ matrix.arch == 'i386' && '--cpu pentium3' || '' }}
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +35,7 @@ jobs:
       - name: Preparar o QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick gcc-mingw-w64
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick gcc-mingw-w64 qemu-utils fonts-dejavu-core
           sudo chmod 666 /dev/kvm
 
       - name: Compilar os programas Windows de teste
@@ -44,6 +44,7 @@ jobs:
           i686-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste32.exe
           x86_64-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste64.exe
           curl -fsSL -o testes/teste.apk https://f-droid.org/F-Droid.apk
+          cp tests/instalar.sh testes/
           xorriso -as mkisofs -J -r -V WINLUTEST -o testes.iso testes
 
       - name: Testar (medição com 2 GB)
@@ -52,6 +53,33 @@ jobs:
           size=$(stat -c %s out/winlu-${{ matrix.arch }}.iso)
           report=$( (echo "iso_bytes=$size"; cat test-results/memoria.txt) | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
           echo "::notice title=memoria-${{ matrix.arch }}::$report"
+
+      - name: Instalar em disco e iniciar o sistema instalado
+        run: |
+          t=scripts/test-qemu.py
+          qemu-img create -q -f qcow2 disco.qcow2 40G
+          status=0
+          $t out/winlu-${{ matrix.arch }}.iso --mode install --disk disco.qcow2 \
+            --test-cd testes.iso --timeout 2700 $CPU_ARG | tee install.txt || status=1
+          for n in 1 2; do
+            $t out/winlu-${{ matrix.arch }}.iso --mode disk --disk disco.qcow2 --password teste123 \
+              --test-cd testes.iso --timeout 900 $CPU_ARG | tee disk$n.txt || status=1
+          done
+          for f in install disk1 disk2; do
+            r=$(sed -n '/xorg=ok/,$p;/^usuario=/,$p' $f.txt | grep -vE '^ *[0-9]+ ' | grep -E '=|RESULT|rror|ail' | head -c 6000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::notice title=$f-${{ matrix.arch }}::$r"
+          done
+          exit $status
+
+      - name: Capturas da instalação
+        if: always()
+        run: |
+          shopt -s nullglob
+          shots=(test-results/i[0-9]*.ppm test-results/tarefas.ppm test-results/navegador.ppm)
+          [ ${#shots[@]} -gt 0 ] || exit 0
+          montage -label '%t' "${shots[@]}" -tile 3x -geometry 640x400+4+4 mosaico.jpg
+          convert mosaico.jpg -quality 45 mosaico.jpg
+          scripts/annotate-image.sh mosaico.jpg mosaico-${{ matrix.arch }} 9
 
       - name: Publicar as capturas de tela
         if: always()

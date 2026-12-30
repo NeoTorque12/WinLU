@@ -1,0 +1,26 @@
+---
+componentName: winlu
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,620px
+windowPlacement: center
+strings:
+    productName: WinLU
+    shortProductName: WinLU
+    version: "0.4"
+    shortVersion: "0.4"
+    versionedName: WinLU 0.4
+    shortVersionedName: WinLU 0.4
+    bootloaderEntryName: WinLU
+images:
+    productLogo: "logo.svg"
+    productIcon: "logo.svg"
+    productWelcome: "logo.svg"
+slideshow: "show.qml"
+slideshowAPI: 2
+style:
+    SidebarBackground: "#14213d"
+    SidebarText: "#ffffff"
+    SidebarTextCurrent: "#14213d"
+    SidebarBackgroundCurrent: "#2ec4b6"

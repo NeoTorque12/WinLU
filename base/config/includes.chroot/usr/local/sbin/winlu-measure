@@ -61,6 +61,15 @@ como_usuario() {
 mkdir -p /mnt/testes
 mount -o ro /dev/disk/by-label/WINLUTEST /mnt/testes
 
+# Testes de instalação usam um roteiro próprio, vindo do CD de testes.
+if grep -q 'winlu.measure=instalar' /proc/cmdline || ! grep -q boot=live /proc/cmdline; then
+    cat /tmp/winlu-report >"$OUT"
+    sh /mnt/testes/instalar.sh "$OUT"
+    echo "WINLU-END" >"$OUT"
+    sleep 600
+    exit 0
+fi
+
 testar_exe() {  # $1 = 32 ou 64
     cp "/mnt/testes/teste$1.exe" "/tmp/teste$1.exe" || { echo "windows_$1=SEM_ARQUIVO"; return; }
     chmod 644 "/tmp/teste$1.exe"
