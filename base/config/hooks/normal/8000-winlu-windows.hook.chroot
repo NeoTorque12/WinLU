@@ -15,3 +15,29 @@ else
     apt-get install -y --install-recommends wine wine32
 fi
 apt-get clean
+
+# O ambiente Windows do usuário é criado aqui, no build: criá-lo no primeiro
+# login ocuparia cerca de 1 GB de RAM no sistema live. As DLLs idênticas às do
+# pacote viram links, e o que o live-config copia para o usuário fica pequeno.
+prefixo=/etc/skel/.wine
+HOME=/tmp/winlu-wine WINEPREFIX="$prefixo" WINEDEBUG=-all \
+    WINEDLLOVERRIDES="mscoree,mshtml=" wineboot -i
+HOME=/tmp/winlu-wine WINEPREFIX="$prefixo" wineserver -w 2>/dev/null || sleep 30
+test -f "$prefixo/system.reg"
+# Os atalhos para as pastas do usuário apontariam para /tmp/winlu-wine.
+find "$prefixo/drive_c/users" -type l -delete
+
+find /usr/lib -type d \( -name x86_64-windows -o -name i386-windows \) > /tmp/winlu-dlls
+find "$prefixo/drive_c" -type f \( -iname '*.dll' -o -iname '*.exe' -o -iname '*.sys' \
+    -o -iname '*.drv' -o -iname '*.ocx' -o -iname '*.acm' -o -iname '*.ax' \
+    -o -iname '*.cpl' -o -iname '*.tlb' -o -iname '*.ds' \) | while read -r arquivo; do
+    nome=$(basename "$arquivo")
+    while read -r pasta; do
+        if [ -f "$pasta/$nome" ] && cmp -s "$arquivo" "$pasta/$nome"; then
+            ln -sf "$pasta/$nome" "$arquivo"
+            break
+        fi
+    done < /tmp/winlu-dlls
+done
+du -sh "$prefixo"
+rm -rf /tmp/winlu-wine /tmp/winlu-dlls

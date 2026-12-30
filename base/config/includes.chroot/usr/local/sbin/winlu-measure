@@ -77,6 +77,8 @@ testar_exe() {  # $1 = pasta da arquitetura Windows
     cat /tmp/winlu-report
     pgrep -f wineserver >/dev/null && echo "wineserver=ok" || echo "wineserver=FALTA"
     echo "wine=$(wine --version 2>/dev/null)"
+    echo "ambiente_windows=$(du -sh /home/winlu/.wine 2>/dev/null | cut -f1)"
+    echo "disco_livre_ram=$(df -h --output=avail / | tail -n1 | tr -d ' ')"
     testar_exe i386-windows
     [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe x86_64-windows
     echo "WINLU-END"

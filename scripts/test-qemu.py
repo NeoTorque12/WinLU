@@ -154,7 +154,7 @@ def main():
             print(body)
             with open(os.path.join(args.out, "memoria.txt"), "w") as handle:
                 handle.write(body + "\n")
-            ok = (ok and "FALTA" not in body and "desligar=yes" in body
+            ok = (ok and "FALTA" not in body and "SEM_ARQUIVO" not in body and "desligar=yes" in body
                   and "ferramenta_ausente" not in body)
         else:
             print(text[-6000:])
