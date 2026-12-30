@@ -14,12 +14,12 @@ O WinLU não é apenas mais uma distro Linux com visual de Windows. O objetivo �
 
 ## Status atual
 
-Etapa 1: base mínima bootável (Debian live, Xorg + Openbox). Ainda não há os recursos da visão abaixo.
+Base bootável (Debian live) com tela de login e área de trabalho leve. Ainda não há os recursos da visão abaixo.
 
 - [Como construir](docs/BUILD.md)
 - [Como testar](docs/TESTING.md)
 - [Consumo de RAM](docs/RAM.md)
-- [Decisões técnicas](architecture/0001-base-minima.md)
+- [Decisões técnicas](architecture/)
 
 ## Arquitetura planejada (resumo)
 

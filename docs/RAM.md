@@ -1,32 +1,34 @@
 # Consumo de RAM em repouso
 
-## Resultado
+## Resultado atual (tela de login + área de trabalho)
 
 | Imagem | RAM usada | Disponível | Total visível | Tamanho da ISO |
 |---|---|---|---|---|
-| amd64 (Debian 13) | **266–284 MiB** | 1689–1707 MiB | 1973 MiB | 397 MiB |
-| i386 (Debian 12) | **309–315 MiB** | 1696–1702 MiB | 2011 MiB | 338 MiB |
+| amd64 (Debian 13) | **324–333 MiB** | 1640–1648 MiB | 1973 MiB | 435 MiB |
+| i386 (Debian 12) | **320 MiB** | 1690 MiB | 2011 MiB | 373 MiB |
 
-Medido em 29/12/2026, em três execuções do workflow `base` no GitHub Actions.
-Na i386, as duas primeiras usaram a CPU do host (64-bit); a terceira usou uma
-CPU emulada Pentium III (313 MiB), que também passou no boot BIOS.
+Medido em 29/12/2026 no GitHub Actions (amd64: duas execuções; i386: uma, em CPU
+Pentium III emulada).
+
+Antes da área de trabalho (só Openbox e um terminal): amd64 266–284 MiB,
+i386 309–315 MiB.
 
 ## Método
 
 - QEMU/KVM com 2048 MiB e 2 CPUs, vídeo `std`, boot da ISO live.
-- Medição 90 s depois de o Openbox iniciar, com login automático e o terminal
-  de diagnóstico aberto (a sessão padrão).
+- O teste digita a senha na tela de login e mede 90 s depois de o Openbox
+  iniciar, sem janelas abertas.
 - `RAM usada = MemTotal − MemAvailable` (`/proc/meminfo`). Sem swap.
 
 ## Maiores processos (amd64, RSS)
 
 | Processo | MiB |
 |---|---|
-| Xorg | ~95 |
+| Xorg | ~110 |
+| pcmanfm | ~40 |
+| tint2 | ~22 |
 | openbox | ~19 |
 | systemd (sistema) | ~14 |
-| systemd (usuário) | ~12 |
-| systemd-udevd | ~10 |
 
 RSS inclui memória compartilhada, então a soma não equivale ao total usado.
 
@@ -34,7 +36,7 @@ RSS inclui memória compartilhada, então a soma não equivale ao total usado.
 
 - É uma máquina virtual: drivers de hardware real podem mudar o valor.
 - Em modo live, o que for gravado durante o uso ocupa RAM.
-- Não mede o sistema sob carga (navegador, por exemplo).
+- Não mede o sistema sob carga.
 
 ## Repetir
 
