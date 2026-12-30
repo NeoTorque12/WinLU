@@ -32,7 +32,7 @@ Ainda não há código funcional na branch principal. A implementação inicial 
 
 ```
 WinLU/
-├── docs/                  # Documentação e visão do projeto
+├── docs/                  # Documentação, licenças e visão do projeto
 ├── architecture/          # Decisões e diagramas de arquitetura
 ├── design/                # Identidade visual, logos e conceitos de interface
 ├── research/              # Pesquisas técnicas e auditorias
@@ -52,9 +52,17 @@ O projeto está em desenvolvimento. Se quiser ajudar:
 
 Compatibilidade total com todos os programas Windows, Linux e Android não é garantida (especialmente anti-cheats de kernel e softwares que dependem de drivers proprietários específicos).
 
-## Licença
+## Licença e avisos de terceiros
 
-O código do WinLU é distribuído sob a **GNU General Public License v3.0 ou posterior (GPL-3.0-or-later)**. Consulte o arquivo [LICENSE](LICENSE) e a [política de licenciamento](docs/LICENSING.md) para detalhes sobre componentes de terceiros.
+O código original do WinLU é distribuído sob a **GNU General Public License v3.0 ou posterior (GPL-3.0-or-later)**. Isso não altera as licenças dos componentes de terceiros incluídos na distribuição.
+
+- [Licença do código original](LICENSE)
+- [Política de licenciamento](docs/LICENSING.md)
+- [Avisos iniciais de terceiros](docs/THIRD_PARTY_NOTICES.md)
+- [Política de marcas](docs/TRADEMARKS.md)
+- [Avisos e limitações](docs/DISCLAIMER.md)
+
+Os avisos de terceiros são preliminares e não representam um inventário completo nem uma certificação jurídica da ISO. Cada release deverá publicar um inventário/SBOM correspondente aos componentes e versões realmente distribuídos.
 
 ---
 
