@@ -9,20 +9,33 @@ udev
 user-setup
 sudo
 
-# Sessão gráfica mínima (Xorg + Openbox, sem display manager)
+# Servidor gráfico
 xserver-xorg-core
 xserver-xorg-legacy
 xserver-xorg-input-libinput
 xserver-xorg-video-fbdev
 xserver-xorg-video-vesa
-xinit
-xauth
 x11-xserver-utils
+x11-xkb-utils
 libpam-systemd
 dbus-user-session
+polkitd
+
+# Tela de login
+lightdm
+lightdm-gtk-greeter
+
+# Área de trabalho
 openbox
-xterm
+tint2
+jgmenu
+pcmanfm
+lxterminal
+mousepad
+adwaita-icon-theme
+librsvg2-common
 fonts-dejavu-core
+locales
 
 # Diagnóstico
 procps
