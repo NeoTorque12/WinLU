@@ -40,6 +40,7 @@ locales
 # Abrir arquivos pelo tipo
 shared-mime-info
 libglib2.0-bin
+wmctrl
 desktop-file-utils
 
 # Diagnóstico

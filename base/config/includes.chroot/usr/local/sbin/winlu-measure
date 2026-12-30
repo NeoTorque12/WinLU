@@ -41,7 +41,7 @@ sleep 90
         pgrep -x "$p" >/dev/null && echo "$p=ok" || echo "$p=FALTA"
     done
     echo "desligar=$(cut -d'"' -f2 /tmp/winlu-poweroff 2>/dev/null)"
-    for c in winlu-diag winlu-menu jgmenu lxterminal mousepad free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
+    for c in wmctrl winlu-exe winlu-diag winlu-menu jgmenu lxterminal mousepad free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
         PATH="$PATH:/usr/sbin:/sbin" command -v "$c" >/dev/null || echo "ferramenta_ausente=$c"
     done
     echo "--- free -m"
@@ -55,22 +55,23 @@ como_usuario() {
     runuser -u winlu -- env DISPLAY=:0 XAUTHORITY=/home/winlu/.Xauthority \
         XDG_RUNTIME_DIR="/run/user/$(id -u winlu)" HOME=/home/winlu "$@"
 }
-testar_exe() {  # $1 = pasta da arquitetura Windows
-    exe=$(find /usr/lib -path "*/$1/notepad.exe" | head -n1)
-    [ -n "$exe" ] || { echo "windows_$1=SEM_ARQUIVO"; return; }
-    cp "$exe" "/tmp/$1.exe"
-    chmod 644 "/tmp/$1.exe"
-    como_usuario gio open "/tmp/$1.exe" >>/tmp/winlu-exe.log 2>&1 &
+# Os programas de teste vêm em um segundo CD, montado pelo teste automático.
+mkdir -p /mnt/testes
+mount -o ro /dev/disk/by-label/WINLUTEST /mnt/testes
+
+testar_exe() {  # $1 = 32 ou 64
+    cp "/mnt/testes/teste$1.exe" "/tmp/teste$1.exe" || { echo "windows_$1=SEM_ARQUIVO"; return; }
+    chmod 644 "/tmp/teste$1.exe"
+    como_usuario gio open "/tmp/teste$1.exe" >>/tmp/winlu-exe.log 2>&1 &
     n=0
-    until pgrep -f "$1.exe" >/dev/null; do
+    until como_usuario wmctrl -l 2>/dev/null | grep -q "WinLU teste $1"; do
         n=$((n + 1))
         if [ "$n" -gt 120 ]; then
             echo "windows_$1=FALTA"; tail -n 15 /tmp/winlu-exe.log; return
         fi
         sleep 1
     done
-    sleep 20
-    pgrep -f "$1.exe" >/dev/null && echo "windows_$1=ok" || echo "windows_$1=FALTA"
+    echo "windows_$1=ok"
 }
 
 {
@@ -79,7 +80,8 @@ testar_exe() {  # $1 = pasta da arquitetura Windows
     echo "wine=$(wine --version 2>/dev/null)"
     echo "ambiente_windows=$(du -sh /home/winlu/.wine 2>/dev/null | cut -f1)"
     echo "disco_livre_ram=$(df -h --output=avail / | tail -n1 | tr -d ' ')"
-    testar_exe i386-windows
-    [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe x86_64-windows
+    testar_exe 32
+    [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe 64
+    sleep 5
     echo "WINLU-END"
 } > "$OUT"

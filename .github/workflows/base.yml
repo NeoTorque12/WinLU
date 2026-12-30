@@ -4,9 +4,9 @@ name: base
 
 on:
   push:
-    paths: ['base/**', 'scripts/**', '.github/workflows/base.yml']
+    paths: ['base/**', 'tests/**', 'scripts/**', '.github/workflows/base.yml']
   pull_request:
-    paths: ['base/**', 'scripts/**', '.github/workflows/base.yml']
+    paths: ['base/**', 'tests/**', 'scripts/**', '.github/workflows/base.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,12 +32,19 @@ jobs:
       - name: Preparar o QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick gcc-mingw-w64
           sudo chmod 666 /dev/kvm
+
+      - name: Compilar os programas Windows de teste
+        run: |
+          mkdir testes
+          i686-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste32.exe
+          x86_64-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste64.exe
+          xorriso -as mkisofs -J -r -V WINLUTEST -o testes.iso testes
 
       - name: Testar (medição com 2 GB)
         run: |
-          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode measure $CPU_ARG
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode measure --test-cd testes.iso $CPU_ARG
           size=$(stat -c %s out/winlu-${{ matrix.arch }}.iso)
           report=$( (echo "iso_bytes=$size"; cat test-results/memoria.txt) | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
           echo "::notice title=memoria-${{ matrix.arch }}::$report"
