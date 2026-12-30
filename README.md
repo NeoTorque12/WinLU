@@ -16,7 +16,7 @@ O WinLU não é apenas mais uma distro Linux com visual de Windows. O objetivo �
 
 Projeto em fase inicial de definição de arquitetura e documentação.
 
-Ainda não há código funcional. Estamos organizando a visão, requisitos e arquitetura antes de começar a implementação.
+Ainda não há código funcional na branch principal. A implementação inicial está sendo desenvolvida separadamente na branch `etapa-1-base`.
 
 ## Arquitetura planejada (resumo)
 
@@ -34,7 +34,7 @@ Ainda não há código funcional. Estamos organizando a visão, requisitos e arq
 WinLU/
 ├── docs/                  # Documentação e visão do projeto
 ├── architecture/          # Decisões e diagramas de arquitetura
-├── design/                # Identidade visual, logos, conceitos de UI (Gemini)
+├── design/                # Identidade visual, logos e conceitos de interface
 ├── research/              # Pesquisas técnicas e auditorias
 ├── LICENSE
 └── README.md
@@ -42,18 +42,11 @@ WinLU/
 
 ## Como contribuir
 
-O projeto ainda está em fase de organização. Se quiser ajudar:
+O projeto está em desenvolvimento. Se quiser ajudar:
 
 1. Leia a documentação em `docs/`
 2. Abra uma Issue com ideias, críticas ou propostas
-3. Pull Requests são bem-vindos, especialmente em documentação e pesquisa no momento
-
-## Equipe / Papéis (atual)
-
-- **Organização e visão**: GPT + Maestro
-- **Código**: Claude
-- **Auditoria técnica, erros e soluções**: Grok
-- **Design e imagens**: Gemini
+3. Pull Requests são bem-vindos
 
 ## Aviso importante
 
@@ -61,7 +54,7 @@ Este é um projeto ambicioso. Compatibilidade total com todos os programas Windo
 
 ## Licença
 
-Ainda a definir (provavelmente GPL-3.0 ou MIT). Veja o arquivo LICENSE.
+O código do WinLU é distribuído sob a **GNU General Public License v3.0 ou posterior (GPL-3.0-or-later)**. Consulte o arquivo [LICENSE](LICENSE) e a [política de licenciamento](docs/LICENSING.md) para detalhes sobre componentes de terceiros.
 
 ---
 
