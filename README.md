@@ -1,5 +1,9 @@
 # WinLU
 
+> [!WARNING]
+> **PROJETO EM DESENVOLVIMENTO — NÃO É UMA VERSÃO FINAL.**
+> O WinLU ainda está em construção. Recursos, compatibilidade, desempenho e documentação podem mudar; podem existir falhas e funcionalidades incompletas. Não é recomendado para uso em produção ou como sistema principal neste estágio.
+
 **Sistema operacional que integra os ecossistemas Windows, Linux e Android em uma única experiência.**
 
 O WinLU não é apenas mais uma distro Linux com visual de Windows. O objetivo é criar uma plataforma própria, com identidade, interface, ferramentas e tecnologias desenvolvidas especificamente para ela, permitindo executar aplicações dos três ambientes sem reiniciar ou trocar de sistema.
