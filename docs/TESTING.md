@@ -42,6 +42,16 @@ Checklist:
 O teste automático cobre os passos 2 e 3 e a abertura do menu pela tecla Super.
 Os passos 5 a 7 precisam ser conferidos à mão.
 
+## Windows e Android
+
+O teste automático abre programas Windows de 32 e 64 bits
+(`tests/janela-windows.c`), e no amd64 instala e abre o F-Droid. Esses arquivos
+vão em um segundo CD, como no workflow `base`
+(`scripts/test-qemu.py ... --test-cd testes.iso`).
+
+À mão: dê dois cliques em um `.exe` ou `.apk`. No amd64, o menu tem a opção
+**Android**, que mostra a janela. Fechar essa janela reinicia o Android.
+
 ## Sessão live
 
 - Usuário interno `winlu`, senha `live` (padrão do `live-config`), com `sudo`

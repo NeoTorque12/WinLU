@@ -1,36 +1,28 @@
 # Consumo de RAM em repouso
 
-## Resultado atual (tela de login + área de trabalho)
+## Resultado atual (com Windows e Android)
 
-| Imagem | RAM usada | Disponível | Total visível | Tamanho da ISO |
-|---|---|---|---|---|
-| amd64 (Debian 13) | **324–333 MiB** | 1640–1648 MiB | 1973 MiB | 435 MiB |
-| i386 (Debian 12) | **320 MiB** | 1690 MiB | 2011 MiB | 373 MiB |
+VM com 2048 MiB (1973 MiB visíveis). Medido em 30/12/2026.
 
-Medido em 29/12/2026 no GitHub Actions (amd64: duas execuções; i386: uma, em CPU
-Pentium III emulada).
+| Situação | amd64 | i386 (sem Android) |
+|---|---|---|
+| Em repouso, 90 s após o login | **861–1072 MiB** | 409–445 MiB |
+| Com um app Android aberto (F-Droid) | 1225–1438 MiB + 511–551 MiB em zram | — |
+| Tamanho da ISO | cerca de 1,9 GB | 596 MiB |
 
-Antes da área de trabalho (só Openbox e um terminal): amd64 266–284 MiB,
-i386 309–315 MiB.
+O Android é o principal responsável pelo aumento. Os valores do amd64 variam
+porque o Android ainda pode estar terminando de iniciar na hora da medição.
+
+Antes (login e área de trabalho, sem Windows/Android): amd64 324–333 MiB,
+i386 320 MiB.
 
 ## Método
 
 - QEMU/KVM com 2048 MiB e 2 CPUs, vídeo `std`, boot da ISO live.
 - O teste digita a senha na tela de login e mede 90 s depois de o Openbox
   iniciar, sem janelas abertas.
-- `RAM usada = MemTotal − MemAvailable` (`/proc/meminfo`). Sem swap.
-
-## Maiores processos (amd64, RSS)
-
-| Processo | MiB |
-|---|---|
-| Xorg | ~110 |
-| pcmanfm | ~40 |
-| tint2 | ~22 |
-| openbox | ~19 |
-| systemd (sistema) | ~14 |
-
-RSS inclui memória compartilhada, então a soma não equivale ao total usado.
+  O wineserver e o Android ficam ligados.
+- `RAM usada = MemTotal − MemAvailable` (`/proc/meminfo`). O swap é zram (dentro da própria RAM).
 
 ## Ressalvas
 

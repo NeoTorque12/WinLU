@@ -14,7 +14,7 @@ O WinLU não é apenas mais uma distro Linux com visual de Windows. O objetivo �
 
 ## Status atual
 
-Base bootável (Debian live) com tela de login e área de trabalho leve. Ainda não há os recursos da visão abaixo.
+Base bootável (Debian live) com tela de login, área de trabalho, programas Windows (Wine) e aplicativos Android (Waydroid, só x86-64). Experimental, testado apenas em máquina virtual.
 
 - [Como construir](docs/BUILD.md)
 - [Como testar](docs/TESTING.md)
