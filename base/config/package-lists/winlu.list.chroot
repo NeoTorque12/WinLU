@@ -41,6 +41,9 @@ locales
 shared-mime-info
 libglib2.0-bin
 wmctrl
+
+# Memória comprimida
+systemd-zram-generator
 desktop-file-utils
 
 # Diagnóstico

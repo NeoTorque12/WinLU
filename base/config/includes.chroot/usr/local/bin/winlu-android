@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Mostra a janela do Android. Com um argumento, abre o aplicativo indicado.
+n=0
+until [ "$(waydroid prop get sys.boot_completed 2>/dev/null)" = 1 ]; do
+    n=$((n + 1))
+    [ "$n" -le 600 ] || { echo "O Android não iniciou." >&2; exit 1; }
+    sleep 1
+done
+if [ -n "${1:-}" ]; then
+    waydroid app launch "$1"
+else
+    waydroid show-full-ui
+fi
+xdotool windowactivate "$(cat "$XDG_RUNTIME_DIR/winlu-android.janela")"

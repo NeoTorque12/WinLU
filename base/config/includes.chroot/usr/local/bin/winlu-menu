@@ -1,4 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Projeto WinLU
-exec jgmenu --config-file=/usr/share/winlu/jgmenurc --csv-file=/usr/share/winlu/menu.csv
+menu=/usr/share/winlu/menu.csv
+if ! command -v waydroid >/dev/null; then
+    menu=$(mktemp)
+    grep -v ',winlu-android,' /usr/share/winlu/menu.csv > "$menu"
+fi
+exec jgmenu --config-file=/usr/share/winlu/jgmenurc --csv-file="$menu"

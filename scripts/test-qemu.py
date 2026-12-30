@@ -100,7 +100,7 @@ def main():
                 "-kernel", kernel, "-initrd", initrd, "-append",
                 "boot=live components username=winlu user-fullname=WinLU hostname=winlu "
                 "locales=pt_BR.UTF-8 timezone=America/Sao_Paulo "
-                "noautologin noxautologin "
+                "noautologin noxautologin overlay-size=75% "
                 "console=ttyS0,115200 console=tty0 winlu.measure",
             ]
         elif args.mode == "uefi":

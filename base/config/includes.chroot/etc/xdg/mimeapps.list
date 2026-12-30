@@ -6,3 +6,4 @@ application/x-msdownload=winlu-exe.desktop
 application/x-msdos-program=winlu-exe.desktop
 application/vnd.microsoft.portable-executable=winlu-exe.desktop
 application/x-msi=winlu-exe.desktop
+application/vnd.android.package-archive=winlu-apk.desktop

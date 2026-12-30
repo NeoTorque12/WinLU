@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Executado como root a cada boot, antes do serviço do contêiner Android.
+set -e
+modprobe binder_linux || true
+[ -f /var/lib/waydroid/waydroid.cfg ] || waydroid init -f
+
+# Sem uma GPU com suporte no Android, desenha por software.
+driver=$(basename "$(readlink -f /sys/class/drm/card0/device/driver 2>/dev/null)")
+case "$driver" in
+    i915|xe|amdgpu|radeon) ;;
+    *)
+        python3 - <<'FIM'
+import configparser
+caminho = "/var/lib/waydroid/waydroid.cfg"
+cfg = configparser.ConfigParser()
+cfg.read(caminho)
+if not cfg.has_section("properties"):
+    cfg.add_section("properties")
+cfg.set("properties", "ro.hardware.gralloc", "default")
+cfg.set("properties", "ro.hardware.egl", "swiftshader")
+with open(caminho, "w") as saida:
+    cfg.write(saida)
+FIM
+        waydroid upgrade -o
+        ;;
+esac

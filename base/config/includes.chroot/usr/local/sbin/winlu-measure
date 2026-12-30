@@ -74,6 +74,41 @@ testar_exe() {  # $1 = 32 ou 64
     echo "windows_$1=ok"
 }
 
+testar_android() {
+    inicio=$(date +%s)
+    n=0
+    until [ "$(como_usuario waydroid prop get sys.boot_completed 2>/dev/null)" = 1 ]; do
+        n=$((n + 1))
+        if [ "$n" -gt 180 ]; then
+            echo "android=FALTA"
+            como_usuario waydroid status 2>&1
+            tail -n 25 /var/lib/waydroid/waydroid.log
+            tail -n 15 /tmp/winlu-android.log
+            journalctl -b --no-pager -u winlu-android -u waydroid-container | tail -n 15
+            df -h /
+            return
+        fi
+        sleep 5
+    done
+    echo "android=ok"
+    echo "android_espera_s=$(($(date +%s) - inicio))"
+    cp /mnt/testes/teste.apk /tmp/teste.apk
+    chmod 644 /tmp/teste.apk
+    como_usuario gio open /tmp/teste.apk >>/tmp/winlu-apk.log 2>&1 &
+    n=0
+    until como_usuario waydroid app list 2>/dev/null | grep -q org.fdroid.fdroid; do
+        n=$((n + 1))
+        if [ "$n" -gt 60 ]; then
+            echo "apk=FALTA"; tail -n 15 /tmp/winlu-apk.log; return
+        fi
+        sleep 5
+    done
+    echo "apk=ok"
+    sleep 60
+    awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{s=$2} /^SwapFree:/{f=$2}
+         END{printf "used_android_mib=%d\nswap_android_mib=%d\n", (t-a)/1024, (s-f)/1024}' /proc/meminfo
+}
+
 {
     cat /tmp/winlu-report
     pgrep -f wineserver >/dev/null && echo "wineserver=ok" || echo "wineserver=FALTA"
@@ -83,6 +118,7 @@ testar_exe() {  # $1 = 32 ou 64
     testar_exe 32
     [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe 64
     sleep 5
+    [ "$(dpkg --print-architecture)" = amd64 ] && testar_android
     echo "WINLU-END"
 } > "$OUT"
 

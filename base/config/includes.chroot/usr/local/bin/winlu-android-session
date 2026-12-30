@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Mantém o Android ligado durante toda a sessão. Ele desenha em um compositor
+# Wayland (Weston) cuja janela fica minimizada até um aplicativo ser aberto.
+command -v waydroid >/dev/null || exit 0
+
+while true; do
+    weston --backend=x11 --renderer=pixman --shell=kiosk --socket=winlu-android \
+        --width=420 --height=700 &
+    compositor=$!
+    janela=$(timeout 60 xdotool search --sync --pid "$compositor" | head -n1)
+    [ -n "$janela" ] && xdotool windowminimize "$janela"
+    echo "$janela" > "$XDG_RUNTIME_DIR/winlu-android.janela"
+    WAYLAND_DISPLAY=winlu-android waydroid session start &
+    wait "$compositor"
+    waydroid session stop
+    sleep 5
+done
