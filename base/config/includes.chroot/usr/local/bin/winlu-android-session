@@ -5,6 +5,11 @@
 # Wayland (Weston) cuja janela fica minimizada até um aplicativo ser aberto.
 command -v waydroid >/dev/null || exit 0
 
+# No boot, o serviço que prepara o Android pode terminar depois do login.
+until systemctl is-active --quiet winlu-android.service waydroid-container.service; do
+    sleep 2
+done
+
 while true; do
     weston --backend=x11 --renderer=pixman --shell=kiosk --socket=winlu-android \
         --width=420 --height=700 &

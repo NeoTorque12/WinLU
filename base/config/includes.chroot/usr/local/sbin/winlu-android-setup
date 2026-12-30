@@ -3,7 +3,9 @@
 # Copyright (C) 2026 Projeto WinLU
 # Executado como root a cada boot, antes do serviço do contêiner Android.
 set -e
-modprobe binder_linux || true
+# O Android precisa dos três dispositivos; sem o parâmetro o módulo do
+# Debian não cria todos.
+modprobe binder_linux devices=binder,hwbinder,vndbinder || true
 [ -f /var/lib/waydroid/waydroid.cfg ] || waydroid init -f
 
 # Sem uma GPU com suporte no Android, desenha por software.
