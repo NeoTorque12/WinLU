@@ -1,9 +1,9 @@
-Terminal,lxterminal,utilities-terminal
-Arquivos,pcmanfm,system-file-manager
-Editor de texto,mousepad,accessories-text-editor
-Diagnóstico,winlu-diag-window,dialog-information
-Processos (htop),lxterminal -e htop,utilities-system-monitor
+Terminal,lxterminal,/usr/share/icons/hicolor/scalable/apps/winlu-terminal.svg
+Arquivos,pcmanfm,/usr/share/icons/hicolor/scalable/apps/winlu-arquivos.svg
+Editor de texto,mousepad,/usr/share/icons/hicolor/scalable/apps/winlu-editor.svg
+Diagnóstico,winlu-diag-window,/usr/share/icons/hicolor/scalable/apps/winlu-diagnostico.svg
+Processos (htop),lxterminal -e htop,/usr/share/icons/hicolor/scalable/apps/winlu-processos.svg
 ^sep()
-Sair da sessão,openbox --exit,system-log-out
-Reiniciar,systemctl reboot,view-refresh
-Desligar,systemctl poweroff,system-shutdown
+Sair da sessão,openbox --exit,/usr/share/icons/hicolor/scalable/apps/winlu-sair.svg
+Reiniciar,systemctl reboot,/usr/share/icons/hicolor/scalable/apps/winlu-reiniciar.svg
+Desligar,systemctl poweroff,/usr/share/icons/hicolor/scalable/apps/winlu-desligar.svg

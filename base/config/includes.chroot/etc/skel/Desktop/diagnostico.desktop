@@ -4,5 +4,5 @@
 Type=Application
 Name=Diagnóstico
 Exec=winlu-diag-window
-Icon=dialog-information
+Icon=winlu-diagnostico
 Terminal=false

@@ -49,7 +49,7 @@ lb config \
   --memtest none \
   --binary-images iso-hybrid \
   --iso-volume "WinLU $ARCH" \
-  --bootappend-live "boot=live components quiet username=winlu hostname=winlu locales=pt_BR.UTF-8 timezone=America/Sao_Paulo noautologin noxautologin"
+  --bootappend-live "boot=live components quiet username=winlu user-fullname=WinLU hostname=winlu locales=pt_BR.UTF-8 timezone=America/Sao_Paulo noautologin noxautologin"
 
 lb build
 

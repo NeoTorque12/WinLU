@@ -95,7 +95,7 @@ def main():
             kernel, initrd = extract_kernel(args.iso, tmp)
             command += [
                 "-kernel", kernel, "-initrd", initrd, "-append",
-                "boot=live components username=winlu hostname=winlu "
+                "boot=live components username=winlu user-fullname=WinLU hostname=winlu "
                 "locales=pt_BR.UTF-8 timezone=America/Sao_Paulo "
                 "noautologin noxautologin "
                 "console=ttyS0,115200 console=tty0 winlu.measure",

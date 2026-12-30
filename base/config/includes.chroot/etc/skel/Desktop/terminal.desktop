@@ -4,5 +4,5 @@
 Type=Application
 Name=Terminal
 Exec=lxterminal
-Icon=utilities-terminal
+Icon=winlu-terminal
 Terminal=false
