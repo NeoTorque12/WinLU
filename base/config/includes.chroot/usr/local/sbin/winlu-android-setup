@@ -22,6 +22,8 @@ if not cfg.has_section("properties"):
     cfg.add_section("properties")
 cfg.set("properties", "ro.hardware.gralloc", "default")
 cfg.set("properties", "ro.hardware.egl", "swiftshader")
+# Sem animação de abertura: ela pesa muito quando desenhada por software.
+cfg.set("properties", "debug.sf.nobootanimation", "1")
 with open(caminho, "w") as saida:
     cfg.write(saida)
 FIM

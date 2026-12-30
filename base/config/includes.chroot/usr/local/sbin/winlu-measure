@@ -112,7 +112,17 @@ testar_android() {
         sleep 5
     done
     echo "apk=ok"
-    sleep 60
+    # Fecha os programas Windows para a captura mostrar só o Android.
+    como_usuario wmctrl -c "WinLU teste 64"
+    como_usuario wmctrl -c "WinLU teste 32"
+    sleep 150
+    echo "--- diagnostico android"
+    waydroid shell -- dumpsys window 2>&1 | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4
+    waydroid shell -- dumpsys power 2>&1 | grep -E 'mWakefulness=|mHoldingDisplay' | head -n 2
+    waydroid shell -- getprop 2>&1 | grep -E 'ro.hardware.(egl|gralloc)|bootanim'
+    waydroid shell -- screencap -p 2>/dev/null > /tmp/android.png
+    echo "screencap_bytes=$(stat -c %s /tmp/android.png)"
+    como_usuario wmctrl -lG
     awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{s=$2} /^SwapFree:/{f=$2}
          END{printf "used_android_mib=%d\nswap_android_mib=%d\n", (t-a)/1024, (s-f)/1024}' /proc/meminfo
 }
