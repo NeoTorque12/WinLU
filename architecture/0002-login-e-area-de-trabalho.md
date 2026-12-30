@@ -13,7 +13,9 @@
 
 Componentes separados e pequenos foram preferidos a um ambiente completo para
 poupar memória. O visual (papel de parede, logotipo e ícones) é original,
-GPL-3.0-or-later, e pode ser substituído pelo trabalho de `design/`.
+GPL-3.0-or-later. O logotipo de três anéis
+(`usr/share/icons/hicolor/scalable/apps/winlu.svg`) foi aprovado pelo mantenedor
+em 29/12/2026 como o logotipo do WinLU. O uso da marca segue `docs/TRADEMARKS.md`.
 
 Substitui, em relação ao 0001, o login automático com `startx`.
 
