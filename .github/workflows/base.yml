@@ -19,6 +19,9 @@ jobs:
       matrix:
         arch: [amd64, i386]
     runs-on: ubuntu-24.04
+    env:
+      # A imagem 32-bit é testada com uma CPU sem modo 64-bit (e sem SSE2).
+      CPU_ARG: ${{ matrix.arch == 'i386' && '--cpu pentium3' || '' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +37,7 @@ jobs:
 
       - name: Testar (medição com 2 GB)
         run: |
-          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode measure
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode measure $CPU_ARG
           size=$(stat -c %s out/winlu-${{ matrix.arch }}.iso)
           report=$( (echo "iso_bytes=$size"; cat test-results/memoria.txt) | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
           echo "::notice title=memoria-${{ matrix.arch }}::$report"
@@ -42,14 +45,14 @@ jobs:
       - name: Testar boot BIOS
         run: |
           set -o pipefail
-          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode bios | tee bios.txt
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode bios $CPU_ARG | tee bios.txt
           echo "::notice title=bios-${{ matrix.arch }}::$(tail -n 2 bios.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"
 
       - name: Testar boot UEFI
         if: matrix.arch == 'amd64'
         run: |
           set -o pipefail
-          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode uefi | tee uefi.txt
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode uefi $CPU_ARG | tee uefi.txt
           echo "::notice title=uefi-${{ matrix.arch }}::$(tail -n 2 uefi.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"
 
       - name: Publicar o log do teste em caso de falha

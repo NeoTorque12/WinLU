@@ -65,6 +65,7 @@ def main():
     parser.add_argument("--mode", choices=("measure", "bios", "uefi"),
                         default="measure")
     parser.add_argument("--memory", default="2048", help="MiB")
+    parser.add_argument("--cpu", help="modelo de CPU do QEMU (ex.: pentium3)")
     parser.add_argument("--out", default="test-results")
     parser.add_argument("--timeout", type=int, default=900, help="segundos")
     args = parser.parse_args()
@@ -83,9 +84,12 @@ def main():
             "-monitor", f"unix:{sock},server,nowait",
         ]
         if os.access("/dev/kvm", os.W_OK):
-            command += ["-enable-kvm", "-cpu", "host"]
+            command += ["-enable-kvm"]
         else:
             print("Aviso: sem KVM, o teste será bem mais lento.")
+        cpu = args.cpu or ("host" if "-enable-kvm" in command else None)
+        if cpu:
+            command += ["-cpu", cpu]
         if args.mode == "measure":
             kernel, initrd = extract_kernel(args.iso, tmp)
             command += [
