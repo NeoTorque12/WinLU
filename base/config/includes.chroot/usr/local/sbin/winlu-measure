@@ -48,5 +48,36 @@ sleep 90
     free -m
     echo "--- processos por RSS (KiB)"
     ps -eo rss,user,comm --sort=-rss | head -n 16
+} > /tmp/winlu-report
+
+# Abre programas Windows como o usuário faria (duplo clique = "gio open").
+como_usuario() {
+    runuser -u winlu -- env DISPLAY=:0 XAUTHORITY=/home/winlu/.Xauthority \
+        XDG_RUNTIME_DIR="/run/user/$(id -u winlu)" HOME=/home/winlu "$@"
+}
+testar_exe() {  # $1 = pasta da arquitetura Windows
+    exe=$(find /usr/lib -path "*/$1/notepad.exe" | head -n1)
+    [ -n "$exe" ] || { echo "windows_$1=SEM_ARQUIVO"; return; }
+    cp "$exe" "/tmp/$1.exe"
+    chmod 644 "/tmp/$1.exe"
+    como_usuario gio open "/tmp/$1.exe" >>/tmp/winlu-exe.log 2>&1 &
+    n=0
+    until pgrep -f "$1.exe" >/dev/null; do
+        n=$((n + 1))
+        if [ "$n" -gt 120 ]; then
+            echo "windows_$1=FALTA"; tail -n 15 /tmp/winlu-exe.log; return
+        fi
+        sleep 1
+    done
+    sleep 20
+    pgrep -f "$1.exe" >/dev/null && echo "windows_$1=ok" || echo "windows_$1=FALTA"
+}
+
+{
+    cat /tmp/winlu-report
+    pgrep -f wineserver >/dev/null && echo "wineserver=ok" || echo "wineserver=FALTA"
+    echo "wine=$(wine --version 2>/dev/null)"
+    testar_exe i386-windows
+    [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe x86_64-windows
     echo "WINLU-END"
 } > "$OUT"

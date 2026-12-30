@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+#
+# Compatibilidade com programas Windows (Wine, dos repositórios do Debian).
+set -e
+export DEBIAN_FRONTEND=noninteractive
+arch=$(dpkg --print-architecture)
+[ "$arch" = amd64 ] && dpkg --add-architecture i386
+apt-get update
+# As "recomendadas" trazem bibliotecas gráficas de que os programas precisam.
+if [ "$arch" = amd64 ]; then
+    apt-get install -y --install-recommends wine wine64 wine32:i386
+else
+    apt-get install -y --install-recommends wine wine32
+fi
+apt-get clean

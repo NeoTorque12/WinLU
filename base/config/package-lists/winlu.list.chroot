@@ -37,6 +37,11 @@ librsvg2-common
 fonts-dejavu-core
 locales
 
+# Abrir arquivos pelo tipo
+shared-mime-info
+libglib2.0-bin
+desktop-file-utils
+
 # Diagnóstico
 procps
 htop

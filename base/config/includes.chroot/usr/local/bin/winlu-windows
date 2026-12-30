@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Deixa o suporte a Windows pronto desde o login: o wineserver fica residente
+# e o ambiente Windows do usuário é criado em segundo plano.
+export WINEDLLOVERRIDES="mscoree,mshtml="
+for s in /usr/lib/wine/wineserver /usr/lib/wine/wineserver64 /usr/lib/wine/wineserver32; do
+    if [ -x "$s" ]; then "$s" -p; break; fi
+done
+exec wineboot -i
