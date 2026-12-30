@@ -5,6 +5,8 @@
 # Usado só nos testes (parâmetro de kernel "winlu.measure"): espera a sessão
 # gráfica, deixa o sistema assentar e envia um relatório pela porta serial.
 OUT=/dev/ttyS0
+# Mensagens do kernel não podem se misturar ao relatório na porta serial.
+dmesg -n 1
 
 falhar() {
     {
@@ -99,7 +101,13 @@ testar_android() {
     until como_usuario waydroid app list 2>/dev/null | grep -q org.fdroid.fdroid; do
         n=$((n + 1))
         if [ "$n" -gt 60 ]; then
-            echo "apk=FALTA"; tail -n 15 /tmp/winlu-apk.log; return
+            echo "apk=FALTA"
+            como_usuario waydroid status 2>&1
+            echo "--- apps"; como_usuario waydroid app list 2>&1 | grep packageName | head -n 20
+            echo "--- apk.log"; tail -n 15 /tmp/winlu-apk.log
+            echo "--- waydroid.log"; tail -n 15 /var/lib/waydroid/waydroid.log
+            echo "--- janelas"; como_usuario wmctrl -l
+            return
         fi
         sleep 5
     done

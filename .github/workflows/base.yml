@@ -91,6 +91,10 @@ jobs:
       - name: Publicar o log do teste em caso de falha
         if: failure()
         run: |
+          if [ -s test-results/memoria.txt ]; then
+            report=$(grep -vE '^ *[0-9]+ ' test-results/memoria.txt | head -c 30000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::error title=relatorio::$report"
+          fi
           for f in bios.txt uefi.txt test-results/serial-*.log; do
             [ -s "$f" ] || continue
             tail=$(tail -c 3000 "$f" | tr -d '\r' | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')

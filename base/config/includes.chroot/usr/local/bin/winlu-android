@@ -13,4 +13,6 @@ if [ -n "${1:-}" ]; then
 else
     waydroid show-full-ui
 fi
-xdotool windowactivate "$(cat "$XDG_RUNTIME_DIR/winlu-android.janela")"
+# Trazer a janela para a frente não pode impedir a abertura do aplicativo.
+janela=$(xdotool search --name '^Weston Compositor' | head -n1)
+[ -z "$janela" ] || xdotool windowactivate "$janela" || true
