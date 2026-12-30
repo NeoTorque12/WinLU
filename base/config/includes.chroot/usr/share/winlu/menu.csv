@@ -1,0 +1,9 @@
+Terminal,lxterminal,utilities-terminal
+Arquivos,pcmanfm,system-file-manager
+Editor de texto,mousepad,accessories-text-editor
+Diagnóstico,winlu-diag-window,dialog-information
+Processos (htop),lxterminal -e htop,utilities-system-monitor
+^sep()
+Sair da sessão,openbox --exit,system-log-out
+Reiniciar,systemctl reboot,view-refresh
+Desligar,systemctl poweroff,system-shutdown

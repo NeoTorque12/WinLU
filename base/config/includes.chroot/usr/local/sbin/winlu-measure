@@ -6,17 +6,30 @@
 # gráfica, deixa o sistema assentar e envia um relatório pela porta serial.
 OUT=/dev/ttyS0
 
-i=0
-until pgrep -x openbox >/dev/null; do
-    i=$((i + 1))
-    if [ "$i" -gt 300 ]; then
-        { echo "WINLU-FAIL: sessão gráfica não iniciou"; journalctl -b -n 80 --no-pager
-          cat /home/winlu/.local/share/xorg/Xorg.0.log /var/log/Xorg.0.log 2>/dev/null | tail -n 60
-        } > "$OUT"
-        exit 1
-    fi
-    sleep 1
-done
+falhar() {
+    {
+        echo "WINLU-FAIL: $1"
+        journalctl -b -n 60 --no-pager
+        tail -n 40 /var/log/lightdm/lightdm.log /var/log/lightdm/x-0.log
+    } > "$OUT" 2>&1
+    exit 1
+}
+
+# $1 = padrão para pgrep -f, $2 = descrição
+esperar() {
+    i=0
+    until pgrep -f "$1" >/dev/null; do
+        i=$((i + 1))
+        [ "$i" -le 300 ] || falhar "$2 não iniciou"
+        sleep 1
+    done
+}
+
+esperar '^/usr/sbin/lightdm-gtk-greeter' "a tela de login"
+sleep 30
+# O teste captura a tela de login e digita a senha.
+echo "WINLU-GREETER" > "$OUT"
+esperar '^(/usr/bin/)?openbox( |$)' "a área de trabalho"
 sleep 90
 
 {
@@ -24,7 +37,11 @@ sleep 90
     awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2}
          END{printf "total_mib=%d\nused_mib=%d\navailable_mib=%d\n", t/1024, (t-a)/1024, a/1024}' /proc/meminfo
     pgrep -x Xorg >/dev/null && echo "xorg=ok" || echo "xorg=FALTA"
-    for c in winlu-diag free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
+    for p in openbox tint2 pcmanfm; do
+        pgrep -x "$p" >/dev/null && echo "$p=ok" || echo "$p=FALTA"
+    done
+    echo "desligar=$(cut -d'"' -f2 /tmp/winlu-poweroff 2>/dev/null)"
+    for c in winlu-diag winlu-menu jgmenu lxterminal mousepad free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
         PATH="$PATH:/usr/sbin:/sbin" command -v "$c" >/dev/null || echo "ferramenta_ausente=$c"
     done
     echo "--- free -m"

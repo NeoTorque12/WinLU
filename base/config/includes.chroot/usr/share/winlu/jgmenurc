@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+stay_alive           = 0
+tint2_look           = 0
+position_mode        = fixed
+menu_halign          = left
+menu_valign          = bottom
+menu_margin_x        = 4
+menu_margin_y        = 44
+menu_width           = 240
+menu_radius          = 6
+item_height          = 34
+icon_size            = 22
+icon_theme           = Adwaita
+font                 = DejaVu Sans 10
+color_menu_bg        = #101a30 100
+color_norm_bg        = #101a30 0
+color_norm_fg        = #e8ecf4 100
+color_sel_bg         = #2b4c8c 100
+color_sel_fg         = #ffffff 100
+color_sep_fg         = #5a6a8a 80

@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Fundos: 1 = barra, 2 = janela ativa
+rounded = 0
+background_color = #0d1528 100
+border_width = 0
+rounded = 4
+background_color = #2b4c8c 100
+border_width = 0
+
+panel_items = LTSC
+panel_size = 100% 40
+panel_position = bottom center horizontal
+panel_background_id = 1
+panel_padding = 6 3 6
+wm_menu = 1
+
+launcher_padding = 2 2 6
+launcher_icon_size = 30
+launcher_item_app = /usr/share/applications/winlu-menu.desktop
+
+taskbar_mode = single_desktop
+task_maximum_size = 180 34
+task_padding = 6 3
+task_icon = 1
+task_text = 1
+task_font = DejaVu Sans 9
+task_font_color = #e8ecf4 100
+task_active_background_id = 2
+
+time1_format = %H:%M
+time2_format = %d/%m/%Y
+time1_font = DejaVu Sans Bold 10
+time2_font = DejaVu Sans 8
+clock_font_color = #e8ecf4 100
+clock_padding = 8 0
