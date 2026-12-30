@@ -56,15 +56,20 @@ O projeto está em desenvolvimento. Se quiser ajudar:
 
 Compatibilidade total com todos os programas Windows, Linux e Android não é garantida (especialmente anti-cheats de kernel e softwares que dependem de drivers proprietários específicos).
 
-## Licença e avisos de terceiros
+## Licença, direitos e segurança
 
 O código original do WinLU OS é distribuído sob a **GNU General Public License v3.0 ou posterior (GPL-3.0-or-later)**. Isso não altera as licenças dos componentes de terceiros incluídos na distribuição.
 
 - [Licença do código original](LICENSE)
+- [Política de direitos autorais e autoria](docs/COPYRIGHT.md)
 - [Política de licenciamento](docs/LICENSING.md)
 - [Avisos iniciais de terceiros](docs/THIRD_PARTY_NOTICES.md)
 - [Política de marcas](docs/TRADEMARKS.md)
 - [Avisos e limitações](docs/DISCLAIMER.md)
+- [Termos de uso](docs/TERMS_OF_USE.md)
+- [Política de privacidade](docs/PRIVACY.md)
+- [Política de segurança e reporte de vulnerabilidades](SECURITY.md)
+- [Recomendações de proteção do repositório GitHub](docs/REPOSITORY_PROTECTION.md)
 
 Os avisos de terceiros são preliminares e não representam um inventário completo nem uma certificação jurídica da ISO. Cada release deverá publicar um inventário/SBOM correspondente aos componentes e versões realmente distribuídos.
 
