@@ -1,12 +1,12 @@
-# WinLU
+# WinLU OS
 
 > [!WARNING]
 > **PROJETO EM DESENVOLVIMENTO — NÃO É UMA VERSÃO FINAL.**
-> O WinLU ainda está em construção. Recursos, compatibilidade, desempenho e documentação podem mudar; podem existir falhas e funcionalidades incompletas. Não é recomendado para uso em produção ou como sistema principal neste estágio.
+> O WinLU OS ainda está em construção. Recursos, compatibilidade, desempenho e documentação podem mudar; podem existir falhas e funcionalidades incompletas. Não é recomendado para uso em produção ou como sistema principal neste estágio.
 
 **Sistema operacional que integra os ecossistemas Windows, Linux e Android em uma única experiência.**
 
-O WinLU não é apenas mais uma distro Linux com visual de Windows. O objetivo é criar uma plataforma própria, com identidade, interface, ferramentas e tecnologias desenvolvidas especificamente para ela, permitindo executar aplicações dos três ambientes sem reiniciar ou trocar de sistema.
+O WinLU OS não é apenas mais uma distro Linux com visual de Windows. O objetivo é criar uma plataforma própria, com identidade, interface, ferramentas e tecnologias desenvolvidas especificamente para ela, permitindo executar aplicações dos três ambientes sem reiniciar ou trocar de sistema.
 
 ## Visão
 
@@ -58,7 +58,7 @@ Compatibilidade total com todos os programas Windows, Linux e Android não é ga
 
 ## Licença e avisos de terceiros
 
-O código original do WinLU é distribuído sob a **GNU General Public License v3.0 ou posterior (GPL-3.0-or-later)**. Isso não altera as licenças dos componentes de terceiros incluídos na distribuição.
+O código original do WinLU OS é distribuído sob a **GNU General Public License v3.0 ou posterior (GPL-3.0-or-later)**. Isso não altera as licenças dos componentes de terceiros incluídos na distribuição.
 
 - [Licença do código original](LICENSE)
 - [Política de licenciamento](docs/LICENSING.md)
