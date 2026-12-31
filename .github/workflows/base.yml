@@ -34,7 +34,16 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
 
       - name: Construir a ISO
-        run: scripts/build-docker.sh ${{ matrix.arch }}
+        run: |
+          set -o pipefail
+          scripts/build-docker.sh ${{ matrix.arch }} 2>&1 | tee build.log || {
+            status=$?
+            # Os logs não são acessíveis pela API; o final vai como anotação.
+            fim=$( (grep -nE 'not found|^E:|rror:|failed' build.log | tail -n 15; echo ---; tail -n 30 build.log) |
+              cut -c1-200 | tail -c 3800 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::error title=build::$fim"
+            exit $status
+          }
 
       - name: Preparar o QEMU
         run: |
