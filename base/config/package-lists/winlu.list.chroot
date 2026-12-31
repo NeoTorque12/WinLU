@@ -108,6 +108,8 @@ gdisk
 dosfstools
 ntfs-3g
 efibootmgr
+squashfs-tools
+rsync
 os-prober
 grub-common
 grub2-common

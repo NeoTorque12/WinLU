@@ -74,7 +74,7 @@ grep -vi smart /tmp/calamares.log | grep -iE 'error|fail|Starting job|requiremen
 # Prepara o disco instalado para o teste relatar pela porta serial.
 disco=$(lsblk -lnpo NAME,FSTYPE | awk '$1 ~ /vda/ && $2=="ext4"{print $1; exit}')
 mkdir -p /mnt/alvo
-if [ -n "$disco" ] && mount "$disco" /mnt/alvo; then
+if ! grep -q "Installation failed" /tmp/calamares.log && [ -n "$disco" ] && mount "$disco" /mnt/alvo; then
     sed -i 's|^\([[:space:]]*linux[[:space:]].*\)$|\1 console=ttyS0 console=tty0 winlu.measure|' /mnt/alvo/boot/grub/grub.cfg
     diz "instalado=ok"
     umount /mnt/alvo
