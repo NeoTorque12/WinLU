@@ -8,6 +8,12 @@
 
 O WinLU OS não é apenas mais uma distro Linux com visual de Windows. O objetivo é criar uma plataforma própria, com identidade, interface, ferramentas e tecnologias desenvolvidas especificamente para ela, permitindo executar aplicações dos três ambientes sem reiniciar ou trocar de sistema.
 
+## Downloads
+
+**[Abrir a central de downloads do WinLU OS](https://neotorque12.github.io/WinLU/)**
+
+A página apresenta os downloads de 32 e 64 bits e procura automaticamente os artefatos da compilação bem-sucedida mais recente da branch principal. Os arquivos são disponibilizados em ZIP pelo GitHub Actions e podem expirar; consulte o aviso de desenvolvimento antes de instalar.
+
 ## Visão
 
 - Executar programas Linux nativos, aplicativos Windows (via Wine + melhorias próprias) e apps Android (camada leve) no mesmo sistema.
