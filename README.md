@@ -22,6 +22,17 @@ Projeto em fase inicial de definição de arquitetura e documentação.
 
 Ainda não há código funcional na branch principal. A implementação inicial está sendo desenvolvida separadamente na branch `etapa-1-base`.
 
+## Downloads
+
+**[Acessar os downloads oficiais do WinLU OS](https://github.com/NeoTorque12/WinLU/releases/latest)**
+
+Todas as versões publicadas também ficam disponíveis na página de [Releases](https://github.com/NeoTorque12/WinLU/releases).
+
+- Baixe somente versões publicadas como Release oficial.
+- Quando disponíveis, as imagens de 32 bits e 64 bits serão identificadas separadamente, com versão, arquitetura, tamanho e instruções.
+- Consulte as notas da versão e a soma de verificação SHA-256 antes de instalar.
+- Se a página indicar que ainda não há Releases, significa que nenhuma versão estável foi publicada para download. Builds de teste do GitHub Actions não são versões oficiais.
+
 ## Arquitetura planejada (resumo)
 
 - **Base**: Debian
