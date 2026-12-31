@@ -14,13 +14,22 @@ while true; do
     weston --backend=x11 --renderer=pixman --shell=kiosk --socket=winlu-android \
         --width=420 --height=700 &
     compositor=$!
-    # O Weston não informa o PID na janela; ela é achada pelo título.
-    janela=$(timeout 60 xdotool search --sync --name '^Weston Compositor' | head -n1)
-    [ -n "$janela" ] && xdotool windowminimize "$janela"
+    # A janela só pode ser renomeada e minimizada depois que o Openbox passa a
+    # gerenciá-la (antes disso o pedido é ignorado).
+    janela=
+    n=0
+    while [ -z "$janela" ] && [ "$n" -lt 120 ]; do
+        sleep 0.5
+        janela=$(wmctrl -l | awk '/Weston Compositor/{print $1; exit}')
+        n=$((n + 1))
+    done
+    if [ -n "$janela" ]; then
+        wmctrl -i -r "$janela" -N Android
+        xdotool windowminimize "$janela"
+    fi
     WAYLAND_DISPLAY=winlu-android waydroid session start &
     (
         until [ "$(waydroid prop get sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 5; done
-        [ -z "$janela" ] || xdotool set_window --name Android "$janela"
         waydroid prop set persist.sys.locale pt-BR
         # No sistema live não: a instalação ocuparia RAM.
         apk=/usr/share/winlu/instaladores/Brave.apk
