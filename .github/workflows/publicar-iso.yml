@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+name: publicar-iso
+
+on:
+  workflow_run:
+    workflows: ["base"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar ISO AMD64 da build concluída
+        uses: actions/download-artifact@v4
+        with:
+          name: winlu-amd64
+          path: artifacts/amd64
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Baixar ISO i386 da build concluída
+        uses: actions/download-artifact@v4
+        with:
+          name: winlu-i386
+          path: artifacts/i386
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Validar arquivos e gerar checksums
+        id: files
+        shell: bash
+        run: |
+          set -euo pipefail
+          amd64="$(find artifacts/amd64 -type f -name 'winlu-amd64.iso' -print -quit)"
+          i386="$(find artifacts/i386 -type f -name 'winlu-i386.iso' -print -quit)"
+          test -n "$amd64" && test -s "$amd64"
+          test -n "$i386" && test -s "$i386"
+          mkdir -p release
+          cp "$amd64" release/winlu-amd64.iso
+          cp "$i386" release/winlu-i386.iso
+          cd release
+          sha256sum winlu-amd64.iso winlu-i386.iso > SHA256SUMS.txt
+
+      - name: Criar Release e publicar as duas ISOs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          tag="winlu-build-${RUN_NUMBER}-${RUN_ATTEMPT}"
+          gh release create "$tag" \
+            release/winlu-amd64.iso \
+            release/winlu-i386.iso \
+            release/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "$HEAD_SHA" \
+            --title "WinLU OS — build #${RUN_NUMBER}" \
+            --notes "Build automatizada concluída com sucesso nas arquiteturas AMD64 e i386.\n\nCommit: ${HEAD_SHA}\n\nOs arquivos foram validados antes da publicação." \
+            --latest
