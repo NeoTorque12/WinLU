@@ -47,7 +47,7 @@ foto i1-boas-vindas
 tecla alt+p; foto i2-local
 tecla alt+p; foto i3-teclado
 tecla alt+p; sleep 10; foto i4-particoes
-u xdotool mousemove 420 225 click 1; foto i5-apagar
+u xdotool mousemove 420 150 click 1; foto i5-apagar
 tecla alt+p; foto i6-usuario
 texto teste; tecla Tab; tecla Tab; tecla Tab; texto teste123; tecla Tab; texto teste123
 foto i7-preenchido
