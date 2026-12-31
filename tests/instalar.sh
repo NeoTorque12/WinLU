@@ -30,13 +30,30 @@ if ! grep -q boot=live /proc/cmdline; then
     for p in winlu-tarefas galculator mousepad pcmanfm brave-browser firefox-esr; do
         command -v "$p" >/dev/null && diz "tem_$p=ok"
     done
+    # Espera a janela aparecer (no máximo 2 minutos).
+    janela() {
+        n=0
+        until u wmctrl -l | grep -qi "$1"; do
+            n=$((n + 1)); [ "$n" -le 60 ] || return 1; sleep 2
+        done
+    }
     u winlu-tarefas >/tmp/tarefas.log 2>&1 &
-    sleep 10
-    foto tarefas
-    pkill -f bin/winlu-tarefas || { diz "tarefas=FALTA"; tail -n 8 /tmp/tarefas.log >"$OUT"; }
+    if janela "Gerenciador de tarefas"; then
+        diz "tarefas=ok"; foto tarefas
+    else
+        diz "tarefas=FALTA"; tail -n 8 /tmp/tarefas.log >"$OUT"
+    fi
+    u wmctrl -c "Gerenciador de tarefas"
     u winlu-navegador --no-first-run about:blank >/tmp/nav.log 2>&1 &
     sleep 30
     foto navegador
+    if command -v waydroid >/dev/null; then
+        n=0
+        until u waydroid app list 2>/dev/null | grep -q com.brave; do
+            n=$((n + 1)); [ "$n" -le 60 ] || break; sleep 10
+        done
+        [ "$n" -le 60 ] && diz "brave_android=ok" || diz "brave_android=FALTA"
+    fi
     sync
     exit 0
 fi
