@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: base-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   iso:
     strategy:
@@ -58,50 +62,50 @@ jobs:
         run: |
           t=scripts/test-qemu.py
           qemu-img create -q -f qcow2 disco.qcow2 40G
+          set -o pipefail
           status=0
           $t out/winlu-${{ matrix.arch }}.iso --mode install --disk disco.qcow2 \
             --test-cd testes.iso --timeout 2700 $CPU_ARG | tee install.txt || status=1
           for n in 1 2; do
+            grep -q instalado=ok install.txt || break
             $t out/winlu-${{ matrix.arch }}.iso --mode disk --disk disco.qcow2 --password teste123 \
               --test-cd testes.iso --timeout 900 $CPU_ARG | tee disk$n.txt || status=1
           done
           for f in install disk1 disk2; do
-            r=$(sed -n '/xorg=ok/,$p;/^usuario=/,$p' $f.txt | grep -vE '^ *[0-9]+ ' | grep -E '=|RESULT|rror|ail' | head -c 6000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            [ -f $f.txt ] || continue
+            r=$(sed -n '/xorg=ok/,$p;/^usuario=/,$p' $f.txt | grep -vE '^ *[0-9]+ ' | grep -E '=|RESULT|rror|ail|Starting job|WINLU' | head -c 6000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
             echo "::notice title=$f-${{ matrix.arch }}::$r"
           done
           exit $status
 
-      - name: Capturas da instalação
+      - name: Montar o mosaico das capturas
         if: always()
         run: |
           shopt -s nullglob
           shots=(test-results/i[0-9]*.ppm test-results/tarefas.ppm test-results/navegador.ppm)
-          [ ${#shots[@]} -gt 0 ] || exit 0
-          montage -label '%t' "${shots[@]}" -tile 3x -geometry 640x400+4+4 mosaico.jpg
-          convert mosaico.jpg -quality 45 mosaico.jpg
-          scripts/annotate-image.sh mosaico.jpg mosaico-${{ matrix.arch }} 9
+          [ ${#shots[@]} -gt 0 ] || shots=(test-results/desktop.ppm)
+          montage "${shots[@]}" -tile 3x -geometry 520x325+3+3 -colors 24 PNG8:test-results/mosaico.png
+          ls -l test-results/*.ppm mosaico* test-results/mosaico.png || true
 
-      - name: Publicar as capturas de tela
+      - name: Publicar o mosaico (1)
         if: always()
-        run: |
-          # Em pedaços, para poder conferir as telas pela API de checks.
-          for f in test-results/{login,desktop,menu}.ppm; do
-            [ -s "$f" ] || continue
-            n=$(basename "$f" .ppm)
-            convert "$f" -resize 800x -quality 55 "test-results/$n.jpg"
-          done
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 0
 
-      - name: Capturas (login)
+      - name: Publicar o mosaico (2)
         if: always()
-        run: scripts/annotate-image.sh test-results/login.jpg login-${{ matrix.arch }}
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 9
 
-      - name: Capturas (área de trabalho)
+      - name: Publicar o mosaico (3)
         if: always()
-        run: scripts/annotate-image.sh test-results/desktop.jpg desktop-${{ matrix.arch }}
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 18
 
-      - name: Capturas (menu)
+      - name: Publicar o mosaico (4)
         if: always()
-        run: scripts/annotate-image.sh test-results/menu.jpg menu-${{ matrix.arch }}
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 27
+
+      - name: Publicar o mosaico (5)
+        if: always()
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 36
 
       - name: Testar boot BIOS
         run: |

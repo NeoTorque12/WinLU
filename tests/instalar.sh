@@ -54,15 +54,22 @@ foto i7-preenchido
 tecla alt+p; foto i8-resumo
 tecla alt+i; foto i9-confirmar
 tecla alt+i
+# Se a instalação não começar em 3 minutos, não adianta esperar mais.
 n=0
+until grep -q 'Starting job' /tmp/calamares.log || [ "$n" -ge 18 ]; do
+    n=$((n + 1)); sleep 10
+done
+[ "$n" -lt 18 ] || diz "instalacao=FALTA_NAO_COMECOU"
+[ "$n" -lt 18 ] || n=999
+[ "$n" -eq 999 ] || n=0
 until grep -qiE 'ViewManager.*finished|Installation failed|Starting job "?umount' /tmp/calamares.log; do
     n=$((n + 1))
     [ "$n" -le 150 ] || break
     sleep 10
 done
 sleep 45
-foto i10-fim
-grep -iE 'error|fail|Starting job|WARNING: .*job' /tmp/calamares.log | tail -n 30 >"$OUT"
+foto i99-fim
+grep -vi smart /tmp/calamares.log | grep -iE 'error|fail|Starting job|requirement|ViewStep|not satisfied' | tail -n 25 >"$OUT"
 
 # Prepara o disco instalado para o teste relatar pela porta serial.
 disco=$(lsblk -lnpo NAME,FSTYPE | awk '$1 ~ /vda/ && $2=="ext4"{print $1; exit}')
