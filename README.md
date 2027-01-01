@@ -41,6 +41,11 @@ O código original é distribuído sob **GNU GPL-3.0-or-later**. Componentes de 
 - [Avisos de componentes de terceiros](docs/THIRD_PARTY_NOTICES.md)
 - [Política de marcas](docs/TRADEMARKS.md)
 - [Avisos e limitações](docs/DISCLAIMER.md)
+- [Direitos autorais e autoria](docs/COPYRIGHT.md)
+- [Termos de uso](docs/TERMS_OF_USE.md)
+- [Política de privacidade](docs/PRIVACY.md)
+- [Política de segurança](SECURITY.md)
+- [Proteção do repositório](docs/REPOSITORY_PROTECTION.md)
 
 O WinLU é um projeto independente e não é afiliado, patrocinado ou endossado por Microsoft, Google, Debian ou fabricantes mencionados em sua documentação.
 
