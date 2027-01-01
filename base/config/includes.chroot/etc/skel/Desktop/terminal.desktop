@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Exec=lxterminal
+Icon=winlu-terminal
+Terminal=false

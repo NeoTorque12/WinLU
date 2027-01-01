@@ -5,7 +5,7 @@
 
 Modos:
   measure  boot direto do kernel com winlu.measure e coleta o relatório serial
-  bios     boot pelo carregador da ISO (BIOS) e confere a tela gráfica
+  bios     boot pelo carregador da ISO (BIOS) e confere a tela de login
   uefi     o mesmo, com firmware UEFI (OVMF)
 """
 
@@ -18,8 +18,9 @@ import sys
 import tempfile
 import time
 
-# Cor de fundo definida em /etc/xdg/openbox/autostart.
-BACKGROUND = bytes((0x1E, 0x3A, 0x5F))
+# Cor de fundo de /usr/share/winlu/wallpaper.svg.
+BACKGROUND = bytes((0x14, 0x21, 0x3D))
+PASSWORD = "live"  # senha padrão do live-config
 OVMF = "/usr/share/ovmf/OVMF.fd"
 
 
@@ -94,7 +95,9 @@ def main():
             kernel, initrd = extract_kernel(args.iso, tmp)
             command += [
                 "-kernel", kernel, "-initrd", initrd, "-append",
-                "boot=live components username=winlu hostname=winlu "
+                "boot=live components username=winlu user-fullname=WinLU hostname=winlu "
+                "locales=pt_BR.UTF-8 timezone=America/Sao_Paulo "
+                "noautologin noxautologin "
                 "console=ttyS0,115200 console=tty0 winlu.measure",
             ]
         elif args.mode == "uefi":
@@ -103,6 +106,11 @@ def main():
         vm = subprocess.Popen(command)
         ok = False
         ratio = 0.0
+        logged_in = False
+
+        def shot(name):
+            path = os.path.abspath(os.path.join(args.out, f"{name}.ppm"))
+            monitor(sock, f"screendump {path}")
         try:
             deadline = time.time() + args.timeout
             while time.time() < deadline and vm.poll() is None:
@@ -110,10 +118,19 @@ def main():
                 if args.mode == "measure":
                     with open(serial, errors="replace") as handle:
                         text = handle.read()
+                    if "WINLU-GREETER" in text and not logged_in:
+                        shot("login")
+                        for key in [*PASSWORD, "ret"]:
+                            monitor(sock, f"sendkey {key}")
+                        logged_in = True
                     if "WINLU-END" in text or "WINLU-FAIL" in text:
                         time.sleep(5)
                         ok = "WINLU-END" in text
-                        monitor(sock, f"screendump {screen}")
+                        shot("desktop")
+                        if ok:
+                            monitor(sock, "sendkey meta_l")
+                            time.sleep(10)
+                            shot("menu")
                         break
                 else:
                     monitor(sock, f"screendump {screen}")
@@ -137,7 +154,8 @@ def main():
             print(body)
             with open(os.path.join(args.out, "memoria.txt"), "w") as handle:
                 handle.write(body + "\n")
-            ok = ok and "xorg=ok" in body and "ferramenta_ausente" not in body
+            ok = (ok and "FALTA" not in body and "desligar=yes" in body
+                  and "ferramenta_ausente" not in body)
         else:
             print(text[-6000:])
     else:

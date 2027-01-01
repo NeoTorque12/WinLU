@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Projeto WinLU -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <rect width="1920" height="1080" fill="#14213d"/>
+  <g fill="none" stroke-width="10" opacity="0.55">
+    <circle cx="1560" cy="760" r="150" stroke="#2ec4b6"/>
+    <circle cx="1690" cy="760" r="150" stroke="#4d8df6"/>
+    <circle cx="1625" cy="650" r="150" stroke="#9b72f2"/>
+  </g>
+</svg>

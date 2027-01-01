@@ -4,3 +4,14 @@
 set -e
 systemctl enable winlu-measure.service
 systemctl set-default graphical.target
+
+# Português do Brasil
+sed -i 's/^# *pt_BR.UTF-8 UTF-8/pt_BR.UTF-8 UTF-8/' /etc/locale.gen
+locale-gen
+update-locale LANG=pt_BR.UTF-8
+
+# A tecla Windows/Super abre o menu.
+grep -q '</keyboard>' /etc/xdg/openbox/rc.xml
+sed -i 's|</keyboard>|<keybind key="Super_L"><action name="Execute"><command>winlu-menu</command></action></keybind>\n</keyboard>|' /etc/xdg/openbox/rc.xml
+
+gtk-update-icon-cache -q /usr/share/icons/hicolor || true
