@@ -1,0 +1,6 @@
+Instaladores do navegador Brave (somente na versão de 64 bits):
+  brave-browser_*.deb  Linux (já vem instalado)
+  Brave.apk            Android (instalado sozinho no sistema já instalado em disco)
+  BraveSetup.exe       Windows (opcional; links abertos por programas Windows
+                       já usam o Brave do Linux)
+Brave é marca da Brave Software. https://brave.com

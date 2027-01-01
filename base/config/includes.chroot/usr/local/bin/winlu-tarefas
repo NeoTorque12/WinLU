@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+"""Gerenciador de tarefas: fecha programas e abre outros pelo nome."""
+
+import getpass
+import os
+import shlex
+import shutil
+import signal
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
+
+PAGINA = os.sysconf("SC_PAGE_SIZE")
+TIQUES = os.sysconf("SC_CLK_TCK")
+
+
+class Janela(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Gerenciador de tarefas")
+        self.set_default_size(700, 500)
+        self.anterior = {}
+        self.apps = {a.get_display_name().lower(): a for a in Gio.AppInfo.get_all()}
+        caixa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=8)
+        self.add(caixa)
+
+        self.nome = Gtk.Entry(placeholder_text="Abrir pelo nome (programa ou comando) e Enter")
+        completar = Gtk.EntryCompletion()
+        lista = Gtk.ListStore(str)
+        for a in sorted(x.get_display_name() for x in self.apps.values() if x.should_show()):
+            lista.append([a])
+        completar.set_model(lista)
+        completar.set_text_column(0)
+        self.nome.set_completion(completar)
+        self.nome.connect("activate", self.abrir)
+        caixa.pack_start(self.nome, False, False, 0)
+
+        self.filtro = Gtk.SearchEntry(placeholder_text="Procurar processo")
+        caixa.pack_start(self.filtro, False, False, 0)
+
+        self.dados = Gtk.ListStore(int, str, str, float, float)
+        visivel = self.dados.filter_new()
+        visivel.set_visible_func(
+            lambda m, i, _: self.filtro.get_text().lower() in (m[i][1] or "").lower())
+        self.filtro.connect("search-changed", lambda _: visivel.refilter())
+        ordenado = Gtk.TreeModelSort(model=visivel)
+        ordenado.set_sort_column_id(4, Gtk.SortType.DESCENDING)
+        self.tabela = Gtk.TreeView(model=ordenado)
+        for n, titulo in enumerate(("PID", "Nome", "Usuário", "CPU %", "Memória (MiB)")):
+            celula = Gtk.CellRendererText()
+            coluna = Gtk.TreeViewColumn(titulo, celula, text=n)
+            if n >= 3:
+                coluna.set_cell_data_func(
+                    celula, lambda c, r, m, i, k: r.set_property("text", f"{m[i][k]:.1f}"), n)
+            coluna.set_sort_column_id(n)
+            coluna.set_resizable(True)
+            coluna.set_expand(n == 1)
+            self.tabela.append_column(coluna)
+        rolagem = Gtk.ScrolledWindow()
+        rolagem.add(self.tabela)
+        caixa.pack_start(rolagem, True, True, 0)
+
+        rodape = Gtk.Box(spacing=6)
+        self.resumo = Gtk.Label(xalign=0)
+        rodape.pack_start(self.resumo, True, True, 0)
+        for texto, sinal in (("Encerrar", signal.SIGTERM), ("Forçar encerramento", signal.SIGKILL)):
+            botao = Gtk.Button(label=texto)
+            botao.connect("clicked", self.encerrar, sinal)
+            rodape.pack_start(botao, False, False, 0)
+        caixa.pack_start(rodape, False, False, 0)
+        self.atualizar()
+        GLib.timeout_add_seconds(2, self.atualizar)
+
+    def erro(self, texto):
+        aviso = Gtk.MessageDialog(transient_for=self, buttons=Gtk.ButtonsType.OK, text=texto)
+        aviso.run()
+        aviso.destroy()
+
+    def abrir(self, campo):
+        texto = campo.get_text().strip()
+        if not texto:
+            return
+        app = self.apps.get(texto.lower())
+        try:
+            if app:
+                app.launch([], None)
+            else:
+                partes = shlex.split(texto)
+                if not shutil.which(partes[0]):
+                    return self.erro(f"Programa não encontrado: {partes[0]}")
+                subprocess.Popen(partes, start_new_session=True)
+            campo.set_text("")
+        except (GLib.Error, OSError, ValueError) as falha:
+            self.erro(str(falha))
+
+    def processos(self):
+        usuarios = {}
+        for pid in filter(str.isdigit, os.listdir("/proc")):
+            try:
+                with open(f"/proc/{pid}/stat") as f:
+                    bruto = f.read()
+                with open(f"/proc/{pid}/statm") as f:
+                    memoria = int(f.read().split()[1]) * PAGINA / 1048576
+                uid = os.stat(f"/proc/{pid}").st_uid
+            except OSError:
+                continue
+            nome = bruto[bruto.index("(") + 1:bruto.rindex(")")]
+            campos = bruto[bruto.rindex(")") + 2:].split()
+            if uid not in usuarios:
+                import pwd
+                try:
+                    usuarios[uid] = pwd.getpwuid(uid).pw_name
+                except KeyError:
+                    usuarios[uid] = str(uid)
+            yield int(pid), nome, usuarios[uid], int(campos[11]) + int(campos[12]), memoria
+
+    def atualizar(self):
+        linhas = {linha[0]: linha.iter for linha in self.dados}
+        agora = {}
+        for pid, nome, dono, tempo, memoria in self.processos():
+            agora[pid] = tempo
+            cpu = max(0, tempo - self.anterior.get(pid, tempo)) * 100 / TIQUES / 2
+            valores = [pid, nome, dono, cpu, memoria]
+            if pid in linhas:
+                self.dados[linhas[pid]] = valores
+            else:
+                self.dados.append(valores)
+        for pid, linha in linhas.items():
+            if pid not in agora:
+                self.dados.remove(linha)
+        self.anterior = agora
+        with open("/proc/meminfo") as f:
+            m = {k: int(v.split()[0]) for k, v in (linha.split(":") for linha in f)}
+        usada = (m["MemTotal"] - m["MemAvailable"]) / 1024
+        self.resumo.set_text(f"{len(agora)} processos | memória {usada:.0f} de {m['MemTotal'] / 1024:.0f} MiB")
+        return True
+
+    def encerrar(self, _, sinal):
+        modelo, item = self.tabela.get_selection().get_selected()
+        if not item:
+            return
+        pid, nome, dono = modelo[item][0], modelo[item][1], modelo[item][2]
+        pergunta = Gtk.MessageDialog(transient_for=self, buttons=Gtk.ButtonsType.YES_NO,
+                                     text=f"Encerrar {nome} (PID {pid})?")
+        resposta = pergunta.run()
+        pergunta.destroy()
+        if resposta != Gtk.ResponseType.YES:
+            return
+        try:
+            if dono == getpass.getuser():
+                os.kill(pid, sinal)
+            else:
+                # Processos de outro usuário pedem autorização.
+                subprocess.run(["pkexec", "kill", f"-{int(sinal)}", str(pid)], check=True)
+        except (OSError, subprocess.CalledProcessError) as falha:
+            self.erro(str(falha))
+
+
+if __name__ == "__main__":
+    janela = Janela()
+    janela.connect("destroy", Gtk.main_quit)
+    janela.show_all()
+    Gtk.main()

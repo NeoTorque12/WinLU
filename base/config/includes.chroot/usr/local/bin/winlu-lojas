@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2027 Projeto WinLU
+# winlu-lojas atalhos | instalar LOJA | registrar
+# LOJA: debian ou play. Só vale no sistema instalado.
+grep -q boot=live /proc/cmdline && exit 0
+case "$1" in
+atalhos)
+    area=$(xdg-user-dir DESKTOP)
+    if command -v waydroid >/dev/null; then
+        mkdir -p "$HOME/Compartilhado"
+        ln -sfn "$HOME/Compartilhado" "$area/Compartilhado"
+    fi
+    for loja in debian play; do
+        atalho="$area/instalar-loja-$loja.desktop"
+        case $loja in
+            debian) command -v gnome-software >/dev/null && feita=1 || feita= ;;
+            play) command -v waydroid >/dev/null || continue
+                [ -f /var/lib/winlu/play-instalada ] && feita=1 || feita= ;;
+        esac
+        if [ -n "$feita" ]; then
+            rm -f "$atalho"
+        else
+            cp "/usr/share/winlu/lojas/instalar-loja-$loja.desktop" "$atalho"
+        fi
+    done
+    ;;
+instalar)
+    exec lxterminal --title="Instalar loja" -e \
+        sh -c "pkexec /usr/local/sbin/winlu-lojas-root $2; winlu-lojas atalhos; echo; echo 'Pressione Enter para fechar.'; read _"
+    ;;
+registrar)
+    exec lxterminal --title="Registrar na Google Play" -e \
+        sh -c "pkexec /usr/local/sbin/winlu-lojas-root registrar; echo; echo 'Pressione Enter para fechar.'; read _"
+    ;;
+esac

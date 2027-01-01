@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: base-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   iso:
     strategy:
@@ -22,7 +26,7 @@ jobs:
     env:
       # A imagem 32-bit é testada com uma CPU sem modo 64-bit (e sem SSE2).
       CPU_ARG: ${{ matrix.arch == 'i386' && '--cpu pentium3' || '' }}
-    timeout-minutes: 150
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
 
@@ -30,12 +34,21 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
 
       - name: Construir a ISO
-        run: scripts/build-docker.sh ${{ matrix.arch }}
+        run: |
+          set -o pipefail
+          scripts/build-docker.sh ${{ matrix.arch }} 2>&1 | tee build.log || {
+            status=$?
+            # Os logs não são acessíveis pela API; o final vai como anotação.
+            fim=$( (grep -nE 'not found|^E:|rror:|failed' build.log | tail -n 15; echo ---; tail -n 30 build.log) |
+              tr -d '\r' | cut -c1-200 | tail -c 3800 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::error title=build::$fim"
+            exit $status
+          }
 
       - name: Preparar o QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick gcc-mingw-w64
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick gcc-mingw-w64 qemu-utils fonts-dejavu-core
           sudo chmod 666 /dev/kvm
 
       - name: Compilar os programas Windows de teste
@@ -44,7 +57,11 @@ jobs:
           i686-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste32.exe
           x86_64-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste64.exe
           curl -fsSL -o testes/teste.apk https://f-droid.org/F-Droid.apk
+          cp tests/instalar.sh testes/
+          echo nenhuma > testes/lojas
           xorriso -as mkisofs -J -r -V WINLUTEST -o testes.iso testes
+          echo todas > testes/lojas
+          xorriso -as mkisofs -J -r -V WINLUTEST -o testes-lojas.iso testes
 
       - name: Testar (medição com 2 GB)
         run: |
@@ -53,27 +70,75 @@ jobs:
           report=$( (echo "iso_bytes=$size"; cat test-results/memoria.txt) | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
           echo "::notice title=memoria-${{ matrix.arch }}::$report"
 
-      - name: Publicar as capturas de tela
+      - name: Instalar em disco e iniciar o sistema instalado
+        run: |
+          t=scripts/test-qemu.py
+          qemu-img create -q -f qcow2 disco.qcow2 40G
+          set -o pipefail
+          status=0
+          $t out/winlu-${{ matrix.arch }}.iso --mode install --disk disco.qcow2 \
+            --test-cd testes.iso --timeout 2700 $CPU_ARG | tee install.txt || status=1
+          for n in 1 2; do
+            grep -q instalado=ok install.txt || break
+            $t out/winlu-${{ matrix.arch }}.iso --mode disk --disk disco.qcow2 --password teste123 \
+              --test-cd testes.iso --timeout 1800 $CPU_ARG | tee disk$n.txt || status=1
+          done
+          for f in install disk1 disk2; do
+            [ -f $f.txt ] || continue
+            r=$(sed -n '/xorg=ok/,$p;/^usuario=/,$p' $f.txt | grep -vE '^ *[0-9]+ ' | grep -E '=|RESULT|rror|ail|Starting job|WINLU' | head -c 6000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::notice title=$f-${{ matrix.arch }}::$r"
+          done
+          exit $status
+
+      - name: Instalar em UEFI escolhendo as lojas
+        if: always() && matrix.arch == 'amd64'
+        run: |
+          t=scripts/test-qemu.py
+          sudo rm -f disco.qcow2
+          qemu-img create -q -f qcow2 uefi.qcow2 40G
+          set -o pipefail
+          status=0
+          $t out/winlu-${{ matrix.arch }}.iso --mode install --uefi --disk uefi.qcow2 --out uefi-results \
+            --test-cd testes-lojas.iso --timeout 2700 $CPU_ARG | tee install.txt || status=1
+          if grep -q instalado=ok install.txt; then
+            $t out/winlu-${{ matrix.arch }}.iso --mode disk --uefi --disk uefi.qcow2 --out uefi-results \
+              --password teste123 --test-cd testes-lojas.iso --timeout 3000 $CPU_ARG | tee disk.txt || status=1
+          fi
+          for f in install disk; do
+            [ -f $f.txt ] || continue
+            r=$(sed -n '/xorg=ok/,$p;/^usuario=/,$p' $f.txt | grep -vE '^ *[0-9]+ ' | grep -E '=|RESULT|rror|ail|Starting job|WINLU|oja' | head -c 6000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::notice title=uefi-$f-${{ matrix.arch }}::$r"
+          done
+          exit $status
+
+      - name: Montar o mosaico das capturas
         if: always()
         run: |
-          # Em pedaços, para poder conferir as telas pela API de checks.
-          for f in test-results/{login,desktop,menu}.ppm; do
-            [ -s "$f" ] || continue
-            n=$(basename "$f" .ppm)
-            convert "$f" -resize 800x -quality 55 "test-results/$n.jpg"
-          done
+          shopt -s nullglob
+          shots=(test-results/desktop.ppm test-results/bateria.ppm test-results/bloqueio.ppm test-results/lojas.ppm uefi-results/i7*.ppm uefi-results/lojas.ppm uefi-results/desktop.ppm test-results/i[0-9]*.ppm)
+          [ ${#shots[@]} -gt 0 ] || shots=(test-results/desktop.ppm)
+          montage "${shots[@]}" -tile 3x -geometry 520x325+3+3 -colors 12 PNG8:test-results/mosaico.png
+          ls -l test-results/*.ppm mosaico* test-results/mosaico.png || true
 
-      - name: Capturas (login)
+      - name: Publicar o mosaico (1)
         if: always()
-        run: scripts/annotate-image.sh test-results/login.jpg login-${{ matrix.arch }}
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 0
 
-      - name: Capturas (área de trabalho)
+      - name: Publicar o mosaico (2)
         if: always()
-        run: scripts/annotate-image.sh test-results/desktop.jpg desktop-${{ matrix.arch }}
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 9
 
-      - name: Capturas (menu)
+      - name: Publicar o mosaico (3)
         if: always()
-        run: scripts/annotate-image.sh test-results/menu.jpg menu-${{ matrix.arch }}
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 18
+
+      - name: Publicar o mosaico (4)
+        if: always()
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 27
+
+      - name: Publicar o mosaico (5)
+        if: always()
+        run: scripts/annotate-image.sh test-results/mosaico.png mosaico-${{ matrix.arch }} 36
 
       - name: Testar boot BIOS
         run: |

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2027 Projeto WinLU
+[Unit]
+Description=Instala as lojas escolhidas no instalador do WinLU
+ConditionKernelCommandLine=!boot=live
+ConditionPathExists=/var/lib/winlu/lojas-pendentes
+Wants=network-online.target
+After=network-online.target winlu-android.service
+
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/winlu-lojas-root pendentes
+
+[Install]
+WantedBy=multi-user.target

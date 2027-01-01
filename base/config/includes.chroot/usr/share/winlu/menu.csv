@@ -1,10 +1,16 @@
+Navegador,winlu-navegador,/usr/share/icons/hicolor/scalable/apps/winlu.svg
 Terminal,lxterminal,/usr/share/icons/hicolor/scalable/apps/winlu-terminal.svg
 Arquivos,pcmanfm,/usr/share/icons/hicolor/scalable/apps/winlu-arquivos.svg
-Editor de texto,mousepad,/usr/share/icons/hicolor/scalable/apps/winlu-editor.svg
+Bloco de notas,mousepad,/usr/share/icons/hicolor/scalable/apps/winlu-editor.svg
+Calculadora,galculator,accessories-calculator
+Rede,nm-connection-editor,network-workgroup
+Som,pavucontrol,audio-volume-high
+Impressoras,system-config-printer,printer
 Diagnóstico,winlu-diag-window,/usr/share/icons/hicolor/scalable/apps/winlu-diagnostico.svg
-Processos (htop),lxterminal -e htop,/usr/share/icons/hicolor/scalable/apps/winlu-processos.svg
+Gerenciador de tarefas,winlu-tarefas,/usr/share/icons/hicolor/scalable/apps/winlu-processos.svg
 Android,winlu-android,/usr/share/icons/hicolor/scalable/apps/winlu-android.svg
 ^sep()
+Bloquear tela,light-locker-command -l,system-lock-screen
 Sair da sessão,openbox --exit,/usr/share/icons/hicolor/scalable/apps/winlu-sair.svg
 Reiniciar,systemctl reboot,/usr/share/icons/hicolor/scalable/apps/winlu-reiniciar.svg
 Desligar,systemctl poweroff,/usr/share/icons/hicolor/scalable/apps/winlu-desligar.svg

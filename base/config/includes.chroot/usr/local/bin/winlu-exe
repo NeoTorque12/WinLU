@@ -4,6 +4,13 @@
 # Abre um programa ou instalador do Windows.
 # Sem wine-mono/gecko no Debian: evita os avisos de instalação deles.
 export WINEDLLOVERRIDES="mscoree,mshtml=${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+# Na primeira vez, troca o Direct3D do Wine pelo DXVK, se houver placa de vídeo
+# com Vulkan (sem ela o DXVK deixaria os jogos piores ou sem abrir).
+prefixo="${WINEPREFIX:-$HOME/.wine}"
+if command -v dxvk-setup >/dev/null && [ ! -e "$prefixo/.winlu-dxvk" ] &&
+    vulkaninfo --summary 2>/dev/null | grep -qE 'PHYSICAL_DEVICE_TYPE_(DISCRETE|INTEGRATED)_GPU'; then
+    dxvk-setup install >/tmp/winlu-dxvk.log 2>&1 && touch "$prefixo/.winlu-dxvk"
+fi
 case "$1" in
     *.[Mm][Ss][Ii]) exec wine msiexec /i "$(winepath -w "$1")" ;;
     *) exec wine start /unix "$@" ;;

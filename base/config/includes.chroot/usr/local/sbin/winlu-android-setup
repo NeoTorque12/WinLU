@@ -8,6 +8,21 @@ set -e
 modprobe binder_linux devices=binder,hwbinder,vndbinder || true
 [ -f /var/lib/waydroid/waydroid.cfg ] || waydroid init -f
 
+python3 - <<'FIM'
+import configparser
+caminho = "/var/lib/waydroid/waydroid.cfg"
+cfg = configparser.ConfigParser()
+cfg.read(caminho)
+if not cfg.has_section("properties"):
+    cfg.add_section("properties")
+if cfg.get("properties", "persist.sys.locale", fallback="") != "pt-BR":
+    cfg.set("properties", "persist.sys.locale", "pt-BR")
+    cfg.set("properties", "ro.product.locale", "pt-BR")
+    with open(caminho, "w") as saida:
+        cfg.write(saida)
+FIM
+waydroid upgrade -o
+
 # Sem uma GPU com suporte no Android, desenha por software.
 driver=$(basename "$(readlink -f /sys/class/drm/card0/device/driver 2>/dev/null)")
 case "$driver" in

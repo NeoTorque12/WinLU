@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2027 Projeto WinLU
+[Unit]
+Description=Pasta compartilhada entre o WinLU e o Android
+After=waydroid-container.service
+
+[Service]
+ExecStart=/usr/local/sbin/winlu-compartilhar
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

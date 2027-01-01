@@ -40,7 +40,7 @@ lb config \
   --distribution "$SUITE" \
   --architectures "$ARCH" \
   --linux-flavours "$FLAVOUR" \
-  --archive-areas main \
+  --archive-areas "main non-free-firmware" \
   --apt-recommends false \
   --apt-indices false \
   --security true \

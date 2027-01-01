@@ -1,0 +1,79 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2027 Projeto WinLU
+# Instala as lojas opcionais (como root). Uso: debian | play | registrar | pendentes
+set -e
+export DEBIAN_FRONTEND=noninteractive
+estado=/var/lib/winlu
+mkdir -p "$estado"
+
+rede() {
+    i=0
+    until python3 -c 'import urllib.request as u; u.urlopen("http://deb.debian.org", timeout=10)' 2>/dev/null; do
+        i=$((i + 1))
+        [ "$i" -le "${1:-3}" ] || { echo "Sem internet. Conecte-se e tente de novo."; return 1; }
+        sleep 10
+    done
+}
+
+debian() {
+    rede || return 1
+    apt-get update
+    apt-get install -y gnome-software || return 1
+    # Não deixa a loja rodando em segundo plano (economia de memória).
+    for f in /etc/xdg/autostart/org.gnome.Software.desktop /etc/xdg/autostart/gnome-software-service.desktop; do
+        [ -f "$f" ] && echo "Hidden=true" >>"$f"
+    done
+    echo "Loja do Debian instalada: procure por Software no menu."
+}
+
+play() {
+    command -v waydroid >/dev/null || { echo "Android indisponível neste computador."; return 1; }
+    rede || return 1
+    locais=/usr/share/waydroid-extra/images
+    copia=$estado/android-sem-google
+    systemctl stop waydroid-container
+    # Com imagens locais presentes o Waydroid não baixa outra.
+    [ -d "$locais" ] && mv "$locais" "$copia"
+    if waydroid init -f -s GAPPS -c https://ota.waydro.id/system -v https://ota.waydro.id/vendor; then
+        touch "$estado/play-instalada"
+        rm -rf "$copia"
+        /usr/local/sbin/winlu-android-setup
+        echo "Google Play instalada. Depois que o Android abrir, use: winlu-lojas registrar"
+    else
+        echo "Falha no download; o Android anterior foi restaurado."
+        [ -d "$copia" ] && mv "$copia" "$locais"
+        waydroid init -f
+        /usr/local/sbin/winlu-android-setup
+        falhou=1
+    fi
+    systemctl start waydroid-container
+    # Reinicia a janela do Android para a sessão usar a nova imagem.
+    pkill -f 'socket=winlu-android' || true
+    [ -z "$falhou" ]
+}
+
+registrar() {
+    id=$(waydroid shell -- sh -c 'ANDROID_RUNTIME_ROOT=/apex/com.android.runtime ANDROID_DATA=/data ANDROID_ART_ROOT=/apex/com.android.art ANDROID_I18N_ROOT=/apex/com.android.i18n sqlite3 /data/data/com.google.android.gsf/databases/gservices.db "select value from main where name=\"android_id\";"' 2>/dev/null)
+    [ -n "$id" ] || { echo "Espere o Android terminar de abrir e tente de novo."; return 1; }
+    echo "Seu código de aparelho: $id"
+    echo "Registre em https://www.google.com/android/uncertified e reinicie o computador."
+}
+
+falhou=
+case "$1" in
+    debian | play | registrar) "$1" ;;
+    pendentes)
+        arquivo=$estado/lojas-pendentes
+        [ -s "$arquivo" ] || exit 0
+        rede 60
+        for loja in $(tr ',' ' ' <"$arquivo"); do
+            case "$loja" in
+                debian | play) "$loja" || echo "Loja $loja não instalada." ;;
+            esac
+        done
+        # Não repete: se falhou, o atalho fica na área de trabalho.
+        : >"$arquivo"
+        ;;
+    *) echo "uso: $0 debian|play|registrar" >&2; exit 2 ;;
+esac

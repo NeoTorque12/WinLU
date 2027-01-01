@@ -54,3 +54,63 @@ usbutils
 lshw
 dmidecode
 less
+
+# Drivers e firmware
+firmware-linux-free
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-amd-graphics
+firmware-sof-signed
+intel-microcode
+amd64-microcode
+libgl1-mesa-dri
+mesa-vulkan-drivers
+xserver-xorg-video-all
+
+# Rede, som, bluetooth e impressora
+network-manager
+network-manager-gnome
+wpasupplicant
+ca-certificates
+pipewire-audio
+pavucontrol
+pasystray
+blueman
+cups
+system-config-printer
+printer-driver-all
+
+# Aplicativos essenciais
+light-locker util-linux-extra bindfs vulkan-tools
+galculator
+gpicview
+atril
+xarchiver
+p7zip-full
+unzip
+mpv
+scrot
+arandr
+lxpolkit
+xdg-utils
+xdg-user-dirs
+python3-gi
+xdotool
+gir1.2-gtk-3.0
+
+# Instalador
+calamares
+calamares-settings-debian
+gdisk
+dosfstools
+ntfs-3g
+efibootmgr
+squashfs-tools
+rsync
+os-prober
+grub-common
+grub2-common

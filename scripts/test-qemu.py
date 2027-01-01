@@ -63,14 +63,18 @@ def background_ratio(ppm):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso")
-    parser.add_argument("--mode", choices=("measure", "bios", "uefi"),
+    parser.add_argument("--mode", choices=("measure", "bios", "uefi", "install", "disk"),
                         default="measure")
     parser.add_argument("--memory", default="2048", help="MiB")
     parser.add_argument("--cpu", help="modelo de CPU do QEMU (ex.: pentium3)")
     parser.add_argument("--out", default="test-results")
     parser.add_argument("--test-cd", help="ISO com os programas de teste")
     parser.add_argument("--timeout", type=int, default=900, help="segundos")
+    parser.add_argument("--uefi", action="store_true", help="modos install e disk em UEFI")
+    parser.add_argument("--disk", help="disco virtual (modos install e disk)")
+    parser.add_argument("--password", default=PASSWORD)
     args = parser.parse_args()
+    serial_mode = args.mode in ("measure", "install", "disk")
 
     os.makedirs(args.out, exist_ok=True)
     serial = os.path.join(args.out, f"serial-{args.mode}.log")
@@ -81,10 +85,14 @@ def main():
         sock = os.path.join(tmp, "monitor.sock")
         command = [
             "qemu-system-x86_64", "-m", args.memory, "-smp", "2",
-            "-cdrom", args.iso, "-vga", "std", "-display", "none",
+            "-vga", "std", "-display", "none",
             "-serial", f"file:{serial}",
             "-monitor", f"unix:{sock},server,nowait",
         ]
+        if args.mode != "disk":
+            command += ["-cdrom", args.iso]
+        if args.disk:
+            command += ["-drive", f"file={args.disk},if=virtio,format=qcow2"]
         if args.test_cd:
             command += ["-drive", f"file={args.test_cd},media=cdrom,index=3"]
         if os.access("/dev/kvm", os.W_OK):
@@ -94,22 +102,25 @@ def main():
         cpu = args.cpu or ("host" if "-enable-kvm" in command else None)
         if cpu:
             command += ["-cpu", cpu]
-        if args.mode == "measure":
+        if args.mode in ("measure", "install"):
             kernel, initrd = extract_kernel(args.iso, tmp)
             command += [
                 "-kernel", kernel, "-initrd", initrd, "-append",
                 "boot=live components username=winlu user-fullname=WinLU hostname=winlu "
                 "locales=pt_BR.UTF-8 timezone=America/Sao_Paulo "
                 "noautologin noxautologin overlay-size=75% "
-                "console=ttyS0,115200 console=tty0 winlu.measure",
+                "console=ttyS0,115200 console=tty0 winlu.measure"
+                + ("=instalar" if args.mode == "install" else ""),
             ]
-        elif args.mode == "uefi":
+        if args.mode == "uefi" or args.uefi:
             command += ["-bios", OVMF]
 
         vm = subprocess.Popen(command)
         ok = False
         ratio = 0.0
         logged_in = False
+        unlocked = False
+        seen = 0
 
         def shot(name):
             path = os.path.abspath(os.path.join(args.out, f"{name}.ppm"))
@@ -118,22 +129,34 @@ def main():
             deadline = time.time() + args.timeout
             while time.time() < deadline and vm.poll() is None:
                 time.sleep(10)
-                if args.mode == "measure":
+                if serial_mode:
                     with open(serial, errors="replace") as handle:
                         text = handle.read()
+                    names = re.findall(r"WINLU-SHOT ([\w-]+)\r?\n", text)
+                    for name in names[seen:]:
+                        shot(name)
+                    seen = len(names)
                     if "WINLU-GREETER" in text and not logged_in:
                         shot("login")
-                        for key in [*PASSWORD, "ret"]:
+                        for key in [*args.password, "ret"]:
                             monitor(sock, f"sendkey {key}")
                         logged_in = True
+                    if "WINLU-DIGITAR" in text and not unlocked:
+                        for key in ["shift", *args.password, "ret"]:
+                            monitor(sock, f"sendkey {key}")
+                        unlocked = True
                     if "WINLU-END" in text or "WINLU-FAIL" in text:
                         time.sleep(5)
                         ok = "WINLU-END" in text
-                        shot("desktop")
-                        if ok:
-                            monitor(sock, "sendkey meta_l")
-                            time.sleep(10)
-                            shot("menu")
+                        if args.mode == "measure":
+                            shot("desktop")
+                            if ok:
+                                monitor(sock, "sendkey meta_l")
+                                time.sleep(10)
+                                shot("menu")
+                        else:
+                            monitor(sock, "system_powerdown")
+                            time.sleep(40)
                         break
                 else:
                     monitor(sock, f"screendump {screen}")
@@ -150,15 +173,19 @@ def main():
 
     with open(serial, errors="replace") as handle:
         text = handle.read()
-    if args.mode == "measure":
+    if serial_mode:
         report = re.search(r"WINLU-BEGIN(.*?)WINLU-END", text, re.S)
         if report:
             body = report.group(1).replace("\r", "").strip()
             print(body)
-            with open(os.path.join(args.out, "memoria.txt"), "w") as handle:
+            with open(os.path.join(args.out, f"{args.mode}.txt" if args.mode != "measure"
+                                   else "memoria.txt"), "w") as handle:
                 handle.write(body + "\n")
-            ok = (ok and "FALTA" not in body and "SEM_ARQUIVO" not in body and "desligar=yes" in body
-                  and "ferramenta_ausente" not in body)
+            if args.mode == "measure":
+                ok = (ok and "FALTA" not in body and "SEM_ARQUIVO" not in body
+                      and "desligar=yes" in body and "ferramenta_ausente" not in body)
+            else:
+                ok = ok and "FALTA" not in body
         else:
             print(text[-6000:])
     else:

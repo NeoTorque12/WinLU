@@ -46,6 +46,12 @@ sleep 90
     for c in wmctrl winlu-exe winlu-diag winlu-menu jgmenu lxterminal mousepad free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
         PATH="$PATH:/usr/sbin:/sbin" command -v "$c" >/dev/null || echo "ferramenta_ausente=$c"
     done
+    command -v hwclock >/dev/null || [ -x /usr/sbin/hwclock ] || echo "hwclock=FALTA"
+    pgrep -x light-locker >/dev/null && echo "bloqueio=ok" || echo "bloqueio=FALTA"
+    grep -qE '^panel_items *= *[A-Z]*B' /etc/xdg/tint2/tint2rc && echo "bateria_config=ok" || echo "bateria_config=FALTA"
+    if [ "$(dpkg --print-architecture)" = amd64 ]; then
+        command -v dxvk-setup >/dev/null && echo "dxvk=instalado" || echo "dxvk=FALTA"
+    fi
     echo "--- free -m"
     free -m
     echo "--- processos por RSS (KiB)"
@@ -61,6 +67,15 @@ como_usuario() {
 mkdir -p /mnt/testes
 mount -o ro /dev/disk/by-label/WINLUTEST /mnt/testes
 
+# Testes de instalação usam um roteiro próprio, vindo do CD de testes.
+if grep -q 'winlu.measure=instalar' /proc/cmdline || ! grep -q boot=live /proc/cmdline; then
+    cat /tmp/winlu-report >"$OUT"
+    sh /mnt/testes/instalar.sh "$OUT"
+    echo "WINLU-END" >"$OUT"
+    sleep 600
+    exit 0
+fi
+
 testar_exe() {  # $1 = 32 ou 64
     cp "/mnt/testes/teste$1.exe" "/tmp/teste$1.exe" || { echo "windows_$1=SEM_ARQUIVO"; return; }
     chmod 644 "/tmp/teste$1.exe"
@@ -74,6 +89,44 @@ testar_exe() {  # $1 = 32 ou 64
         sleep 1
     done
     echo "windows_$1=ok"
+}
+
+# Porcentagem da janela do Android que não está preta.
+tela_android() {
+    como_usuario scrot -o /tmp/tela.png
+    # shellcheck disable=SC2046
+    python3 - $(como_usuario wmctrl -lG | awk '$NF == "Android" { print $3, $4, $5, $6; exit }') <<'FIM'
+import sys
+import gi
+
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+
+if len(sys.argv) < 5:
+    sys.exit(print(0))
+x, y, w, h = map(int, sys.argv[1:5])
+img = GdkPixbuf.Pixbuf.new_from_file("/tmp/tela.png")
+dados, passo, n = img.get_pixels(), img.get_rowstride(), img.get_n_channels()
+pontos = [max(dados[j * passo + i * n:j * passo + i * n + 3]) > 24
+          for j in range(max(y, 0) + 40, min(y + h, img.get_height()) - 10, 7)
+          for i in range(max(x, 0) + 10, min(x + w, img.get_width()) - 10, 7)]
+print(100 * sum(pontos) // max(len(pontos), 1))
+FIM
+}
+
+conferir_tela() {
+    pct=$(tela_android)
+    echo "android_tela_pct=$pct"
+    if [ "${pct:-0}" -ge 5 ]; then echo "android_tela=ok"; return; fi
+    # Preta: registra qual ação faz a imagem voltar, para orientar a correção.
+    id=$(como_usuario wmctrl -l | awk '$NF == "Android" { print $1; exit }')
+    como_usuario xdotool windowsize "$id" 421 700; sleep 10
+    echo "apos_redimensionar=$(tela_android)"
+    waydroid shell -- input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 15
+    echo "apos_tecla_inicio=$(tela_android)"
+    como_usuario waydroid show-full-ui >/dev/null 2>&1; sleep 15
+    echo "apos_full_ui=$(tela_android)"
+    echo "android_tela=FALTA"
 }
 
 testar_android() {
@@ -93,6 +146,14 @@ testar_android() {
         sleep 5
     done
     echo "android=ok"
+    echo "android_idioma=$(waydroid shell -- getprop persist.sys.locale 2>/dev/null)"
+    # Antes de abrir um app, a janela do Android tem que estar escondida.
+    if como_usuario xdotool search --onlyvisible --name '^(Android|Weston Compositor)' >/dev/null; then
+        echo "android_janela=FALTA_ESCONDER"
+    else
+        echo "android_janela=oculta"
+    fi
+    como_usuario wmctrl -l | grep -q ' Android$' && echo "android_titulo=ok" || echo "android_titulo=FALTA"
     echo "android_espera_s=$(($(date +%s) - inicio))"
     cp /mnt/testes/teste.apk /tmp/teste.apk
     chmod 644 /tmp/teste.apk
@@ -123,6 +184,7 @@ testar_android() {
     waydroid shell -- screencap -p 2>/dev/null > /tmp/android.png
     echo "screencap_bytes=$(stat -c %s /tmp/android.png)"
     como_usuario wmctrl -lG
+    conferir_tela
     awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{s=$2} /^SwapFree:/{f=$2}
          END{printf "used_android_mib=%d\nswap_android_mib=%d\n", (t-a)/1024, (s-f)/1024}' /proc/meminfo
 }
@@ -137,6 +199,13 @@ testar_android() {
     [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe 64
     sleep 5
     [ "$(dpkg --print-architecture)" = amd64 ] && testar_android
+    # Bateria simulada (módulo de teste do kernel), só para a captura da barra.
+    if modprobe test_power 2>/dev/null; then
+        sleep 3; pkill -x tint2; sleep 1; como_usuario setsid -f tint2 >/dev/null 2>&1
+        sleep 5; echo "WINLU-SHOT bateria"; sleep 8
+    else
+        echo "bateria_simulada=indisponivel"
+    fi
     echo "WINLU-END"
 } > "$OUT"
 
