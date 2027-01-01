@@ -15,5 +15,11 @@ if grep -q winlu.measure /proc/cmdline; then
         org.freedesktop.login1.Manager CanPowerOff > /tmp/winlu-poweroff &
 fi
 nm-applet &
+# Bloqueia após 10 minutos parado e ao suspender; a senha é a do usuário.
+xset s 600 600
+light-locker --lock-on-suspend --lock-after-screensaver=0 &
 pasystray &
 lxpolkit &
+# No sistema instalado, deixa na área de trabalho o instalador das lojas
+# que não foram escolhidas.
+winlu-lojas atalhos &

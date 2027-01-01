@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2027 Projeto WinLU
+[Desktop Entry]
+Type=Application
+Name=Instalar a Loja do Debian
+Exec=winlu-lojas instalar debian
+Icon=system-software-install
+Terminal=false

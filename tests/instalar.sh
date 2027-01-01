@@ -27,6 +27,11 @@ if ! grep -q boot=live /proc/cmdline; then
         diz "persistencia=primeiro_boot"
     fi
     dpkg -s live-boot >/dev/null 2>&1 && diz "live_boot=FALTA_REMOVER"
+    # As lojas escolhidas reiniciam o Android: espera terminarem.
+    n=0
+    while [ -s /var/lib/winlu/lojas-pendentes ] && [ "$n" -lt 180 ]; do
+        n=$((n + 1)); sleep 10
+    done
     for p in winlu-tarefas galculator mousepad pcmanfm brave-browser firefox-esr; do
         command -v "$p" >/dev/null && diz "tem_$p=ok"
     done
@@ -53,6 +58,48 @@ if ! grep -q boot=live /proc/cmdline; then
             n=$((n + 1)); [ "$n" -le 60 ] || break; sleep 10
         done
         [ "$n" -le 60 ] && diz "brave_android=ok" || diz "brave_android=FALTA"
+
+        # Pasta compartilhada nos dois sentidos.
+        n=0
+        until mountpoint -q "/home/$USUARIO/.local/share/waydroid/data/media/0/Compartilhado" || [ "$n" -ge 30 ]; do
+            n=$((n + 1)); sleep 5
+        done
+        u sh -c 'echo linux >"$HOME/Compartilhado/do_linux"'
+        [ "$(waydroid shell -- cat /sdcard/Compartilhado/do_linux 2>/dev/null)" = linux ] &&
+            diz "pasta_no_android=ok" || diz "pasta_no_android=FALTA"
+        waydroid shell -- sh -c 'echo android >/sdcard/Compartilhado/do_android' >/dev/null 2>&1
+        u grep -q android "/home/$USUARIO/Compartilhado/do_android" &&
+            diz "pasta_do_android=ok" || diz "pasta_do_android=FALTA"
+        diz "android_idioma=$(waydroid shell -- getprop persist.sys.locale 2>/dev/null)"
+    fi
+
+    # Bloqueio: trava, o teste digita a senha e a sessão tem que voltar.
+    vt=$(cat /sys/class/tty/tty0/active)
+    u light-locker-command -l
+    sleep 25
+    [ "$(cat /sys/class/tty/tty0/active)" != "$vt" ] && diz "bloqueou=ok" || diz "bloqueou=FALTA"
+    foto bloqueio
+    diz "WINLU-DIGITAR"
+    sleep 40
+    [ "$(cat /sys/class/tty/tty0/active)" = "$vt" ] && diz "desbloqueou=ok" || diz "desbloqueou=FALTA"
+    chvt "${vt#tty}"; sleep 3
+
+    # Lojas: as escolhidas instalam sozinhas; as outras ficam como atalho.
+    escolha=$(cat /mnt/testes/lojas 2>/dev/null)
+    u winlu-lojas atalhos
+    for f in "/home/$USUARIO/Desktop"/instalar-loja-*.desktop "/home/$USUARIO/Área de Trabalho"/instalar-loja-*.desktop; do
+        [ -f "$f" ] && diz "atalho=$(basename "$f")"
+    done
+    journalctl -b --no-pager -u winlu-lojas | tail -n 6 >"$OUT"
+    command -v gnome-software >/dev/null && diz "loja_debian_instalada=sim"
+    [ -f /var/lib/winlu/play-instalada ] && diz "loja_play_instalada=sim"
+    foto lojas
+    if [ "$escolha" = nenhuma ] && ! command -v gnome-software >/dev/null &&
+        [ "$(cat /var/lib/winlu/lojas-feito 2>/dev/null)" != 1 ]; then
+        # Testa também o caminho do atalho da área de trabalho.
+        /usr/local/sbin/winlu-lojas-root debian >/tmp/loja.log 2>&1 &&
+            diz "loja_debian=ok" || { diz "loja_debian=FALTA"; tail -n 8 /tmp/loja.log >"$OUT"; }
+        echo 1 >/var/lib/winlu/lojas-feito
     fi
     sync
     exit 0
@@ -68,6 +115,11 @@ u xdotool mousemove 420 150 click 1; foto i5-apagar
 tecla alt+p; foto i6-usuario
 texto teste; tecla Tab; tecla Tab; tecla Tab; texto teste123; tecla Tab; texto teste123
 foto i7-preenchido
+tecla alt+p; sleep 5; foto i7b-lojas
+if [ "$(cat /mnt/testes/lojas 2>/dev/null)" = todas ]; then
+    u xdotool mousemove 300 160 click 1; sleep 1
+    u xdotool mousemove 300 180 click 1; foto i7c-escolhidas
+fi
 tecla alt+p; foto i8-resumo
 tecla alt+i; foto i9-confirmar
 tecla alt+i
@@ -93,6 +145,7 @@ disco=$(lsblk -lnpo NAME,FSTYPE | awk '$1 ~ /vda/ && $2=="ext4"{print $1; exit}'
 mkdir -p /mnt/alvo
 if ! grep -q "Installation failed" /tmp/calamares.log && [ -n "$disco" ] && mount "$disco" /mnt/alvo; then
     sed -i 's|^\([[:space:]]*linux[[:space:]].*\)$|\1 console=ttyS0 console=tty0 winlu.measure|' /mnt/alvo/boot/grub/grub.cfg
+    diz "lojas_escolhidas=$(cat /mnt/alvo/var/lib/winlu/lojas-pendentes 2>/dev/null)"
     diz "instalado=ok"
     umount /mnt/alvo
 else

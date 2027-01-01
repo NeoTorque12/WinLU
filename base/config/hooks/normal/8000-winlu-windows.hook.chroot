@@ -11,6 +11,9 @@ apt-get update
 # As "recomendadas" trazem bibliotecas gráficas de que os programas precisam.
 if [ "$arch" = amd64 ]; then
     apt-get install -y --install-recommends wine wine64 wine32:i386
+    # Jogos: Direct3D 9/10/11 sobre Vulkan (DXVK), ligado só com GPU capaz.
+    apt-get install -y --install-recommends dxvk dxvk-wine64 dxvk-wine32:i386 \
+        mesa-vulkan-drivers:i386 libgl1-mesa-dri:i386
 else
     apt-get install -y --install-recommends wine wine32
 fi

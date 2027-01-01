@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Projeto WinLU
 set -e
-systemctl enable winlu-measure.service
+systemctl enable winlu-measure.service winlu-lojas.service
 systemctl set-default graphical.target
 
 # Português do Brasil
@@ -12,7 +12,22 @@ update-locale LANG=pt_BR.UTF-8
 
 # A tecla Windows/Super abre o menu.
 grep -q '</keyboard>' /etc/xdg/openbox/rc.xml
-sed -i 's|</keyboard>|<keybind key="Super_L"><action name="Execute"><command>winlu-menu</command></action></keybind>\n<keybind key="C-S-Escape"><action name="Execute"><command>winlu-tarefas</command></action></keybind>\n<keybind key="C-A-Delete"><action name="Execute"><command>winlu-tarefas</command></action></keybind>\n<keybind key="Print"><action name="Execute"><command>winlu-captura</command></action></keybind>\n</keyboard>|' /etc/xdg/openbox/rc.xml
+sed -i 's|</keyboard>|<keybind key="Super_L"><action name="Execute"><command>winlu-menu</command></action></keybind>\n<keybind key="C-S-Escape"><action name="Execute"><command>winlu-tarefas</command></action></keybind>\n<keybind key="C-A-Delete"><action name="Execute"><command>winlu-tarefas</command></action></keybind>\n<keybind key="C-A-l"><action name="Execute"><command>light-locker-command -l</command></action></keybind>\n<keybind key="Print"><action name="Execute"><command>winlu-captura</command></action></keybind>\n</keyboard>|' /etc/xdg/openbox/rc.xml
+
+# Medidor de bateria na barra: o tint2 só o mostra se houver bateria.
+sed -i -E 's/^(panel_items *= *[A-Z]*)C/\1BC/' /etc/xdg/tint2/tint2rc
+grep -qE '^panel_items *= *[A-Z]*B' /etc/xdg/tint2/tint2rc
+cat >>/etc/xdg/tint2/tint2rc <<'FIM'
+battery_tooltip = 1
+bat1_format = %p
+bat2_format =
+battery_font_color = #ffffff 100
+battery_padding = 4 0
+FIM
+# A Google Play não existe na versão de 32 bits (não há Android nela).
+if [ "$(dpkg --print-architecture)" != amd64 ]; then
+    sed -i '/- id: play/,$d' /etc/calamares/modules/lojas.conf
+fi
 
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 gtk-update-icon-cache -q /usr/share/icons/hicolor || true

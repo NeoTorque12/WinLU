@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2027 Projeto WinLU
+# Mostra a pasta ~/Compartilhado dentro do Android (Armazenamento/Compartilhado).
+while true; do
+    for casa in /home/*; do
+        memoria="$casa/.local/share/waydroid/data/media/0"
+        alvo="$memoria/Compartilhado"
+        # Só depois que o Android criou a própria memória interna.
+        [ -d "$memoria/Download" ] || continue
+        mountpoint -q "$alvo" && continue
+        uid=$(stat -c %u "$casa")
+        gid=$(stat -c %g "$casa")
+        install -d -o "$uid" -g "$gid" "$casa/Compartilhado"
+        mkdir -p "$alvo"
+        # No Android os arquivos são do armazenamento (1023); aqui, do usuário.
+        bindfs --force-user=1023 --force-group=1023 --perms=ug+rwX,o+rX \
+            --create-for-user="$uid" --create-for-group="$gid" \
+            --chown-ignore --chgrp-ignore --chmod-ignore "$casa/Compartilhado" "$alvo"
+    done
+    sleep 10
+done

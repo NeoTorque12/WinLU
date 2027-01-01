@@ -32,7 +32,6 @@ while true; do
     WAYLAND_DISPLAY=winlu-android waydroid session start &
     (
         until [ "$(waydroid prop get sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 5; done
-        waydroid prop set persist.sys.locale pt-BR
         # No sistema live não: a instalação ocuparia RAM.
         apk=/usr/share/winlu/instaladores/Brave.apk
         if ! grep -q boot=live /proc/cmdline && [ -f "$apk" ] &&

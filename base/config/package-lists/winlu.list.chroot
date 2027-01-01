@@ -85,6 +85,7 @@ system-config-printer
 printer-driver-all
 
 # Aplicativos essenciais
+light-locker util-linux-extra bindfs vulkan-tools
 galculator
 gpicview
 atril

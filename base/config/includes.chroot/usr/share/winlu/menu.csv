@@ -10,6 +10,7 @@ Diagnóstico,winlu-diag-window,/usr/share/icons/hicolor/scalable/apps/winlu-diag
 Gerenciador de tarefas,winlu-tarefas,/usr/share/icons/hicolor/scalable/apps/winlu-processos.svg
 Android,winlu-android,/usr/share/icons/hicolor/scalable/apps/winlu-android.svg
 ^sep()
+Bloquear tela,light-locker-command -l,system-lock-screen
 Sair da sessão,openbox --exit,/usr/share/icons/hicolor/scalable/apps/winlu-sair.svg
 Reiniciar,systemctl reboot,/usr/share/icons/hicolor/scalable/apps/winlu-reiniciar.svg
 Desligar,systemctl poweroff,/usr/share/icons/hicolor/scalable/apps/winlu-desligar.svg

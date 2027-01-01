@@ -14,4 +14,4 @@ apt-get install -y --install-recommends -t trixie-backports waydroid
 apt-get install -y weston xdotool unzip ca-certificates
 python3 /usr/local/lib/winlu/baixar-android.py /usr/share/waydroid-extra/images
 apt-get clean
-systemctl enable winlu-android.service waydroid-container.service
+systemctl enable winlu-android.service waydroid-container.service winlu-compartilhar.service

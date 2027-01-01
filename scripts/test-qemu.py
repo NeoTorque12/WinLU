@@ -70,6 +70,7 @@ def main():
     parser.add_argument("--out", default="test-results")
     parser.add_argument("--test-cd", help="ISO com os programas de teste")
     parser.add_argument("--timeout", type=int, default=900, help="segundos")
+    parser.add_argument("--uefi", action="store_true", help="modos install e disk em UEFI")
     parser.add_argument("--disk", help="disco virtual (modos install e disk)")
     parser.add_argument("--password", default=PASSWORD)
     args = parser.parse_args()
@@ -111,13 +112,14 @@ def main():
                 "console=ttyS0,115200 console=tty0 winlu.measure"
                 + ("=instalar" if args.mode == "install" else ""),
             ]
-        elif args.mode == "uefi":
+        if args.mode == "uefi" or args.uefi:
             command += ["-bios", OVMF]
 
         vm = subprocess.Popen(command)
         ok = False
         ratio = 0.0
         logged_in = False
+        unlocked = False
         seen = 0
 
         def shot(name):
@@ -139,6 +141,10 @@ def main():
                         for key in [*args.password, "ret"]:
                             monitor(sock, f"sendkey {key}")
                         logged_in = True
+                    if "WINLU-DIGITAR" in text and not unlocked:
+                        for key in ["shift", *args.password, "ret"]:
+                            monitor(sock, f"sendkey {key}")
+                        unlocked = True
                     if "WINLU-END" in text or "WINLU-FAIL" in text:
                         time.sleep(5)
                         ok = "WINLU-END" in text

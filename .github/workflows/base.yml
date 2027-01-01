@@ -26,7 +26,7 @@ jobs:
     env:
       # A imagem 32-bit é testada com uma CPU sem modo 64-bit (e sem SSE2).
       CPU_ARG: ${{ matrix.arch == 'i386' && '--cpu pentium3' || '' }}
-    timeout-minutes: 240
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
 
@@ -58,7 +58,10 @@ jobs:
           x86_64-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste64.exe
           curl -fsSL -o testes/teste.apk https://f-droid.org/F-Droid.apk
           cp tests/instalar.sh testes/
+          echo nenhuma > testes/lojas
           xorriso -as mkisofs -J -r -V WINLUTEST -o testes.iso testes
+          echo todas > testes/lojas
+          xorriso -as mkisofs -J -r -V WINLUTEST -o testes-lojas.iso testes
 
       - name: Testar (medição com 2 GB)
         run: |
@@ -78,7 +81,7 @@ jobs:
           for n in 1 2; do
             grep -q instalado=ok install.txt || break
             $t out/winlu-${{ matrix.arch }}.iso --mode disk --disk disco.qcow2 --password teste123 \
-              --test-cd testes.iso --timeout 900 $CPU_ARG | tee disk$n.txt || status=1
+              --test-cd testes.iso --timeout 1800 $CPU_ARG | tee disk$n.txt || status=1
           done
           for f in install disk1 disk2; do
             [ -f $f.txt ] || continue
@@ -87,11 +90,32 @@ jobs:
           done
           exit $status
 
+      - name: Instalar em UEFI escolhendo as lojas
+        if: always() && matrix.arch == 'amd64'
+        run: |
+          t=scripts/test-qemu.py
+          sudo rm -f disco.qcow2
+          qemu-img create -q -f qcow2 uefi.qcow2 40G
+          set -o pipefail
+          status=0
+          $t out/winlu-${{ matrix.arch }}.iso --mode install --uefi --disk uefi.qcow2 --out uefi-results \
+            --test-cd testes-lojas.iso --timeout 2700 $CPU_ARG | tee install.txt || status=1
+          if grep -q instalado=ok install.txt; then
+            $t out/winlu-${{ matrix.arch }}.iso --mode disk --uefi --disk uefi.qcow2 --out uefi-results \
+              --password teste123 --test-cd testes-lojas.iso --timeout 3000 $CPU_ARG | tee disk.txt || status=1
+          fi
+          for f in install disk; do
+            [ -f $f.txt ] || continue
+            r=$(sed -n '/xorg=ok/,$p;/^usuario=/,$p' $f.txt | grep -vE '^ *[0-9]+ ' | grep -E '=|RESULT|rror|ail|Starting job|WINLU|oja' | head -c 6000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::notice title=uefi-$f-${{ matrix.arch }}::$r"
+          done
+          exit $status
+
       - name: Montar o mosaico das capturas
         if: always()
         run: |
           shopt -s nullglob
-          shots=(test-results/desktop.ppm test-results/i[0-9]*.ppm test-results/login.ppm test-results/tarefas.ppm test-results/navegador.ppm)
+          shots=(test-results/desktop.ppm test-results/bateria.ppm test-results/bloqueio.ppm test-results/lojas.ppm uefi-results/i7*.ppm uefi-results/lojas.ppm uefi-results/desktop.ppm test-results/i[0-9]*.ppm)
           [ ${#shots[@]} -gt 0 ] || shots=(test-results/desktop.ppm)
           montage "${shots[@]}" -tile 3x -geometry 520x325+3+3 -colors 12 PNG8:test-results/mosaico.png
           ls -l test-results/*.ppm mosaico* test-results/mosaico.png || true

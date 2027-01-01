@@ -46,6 +46,12 @@ sleep 90
     for c in wmctrl winlu-exe winlu-diag winlu-menu jgmenu lxterminal mousepad free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
         PATH="$PATH:/usr/sbin:/sbin" command -v "$c" >/dev/null || echo "ferramenta_ausente=$c"
     done
+    command -v hwclock >/dev/null || [ -x /usr/sbin/hwclock ] || echo "hwclock=FALTA"
+    pgrep -x light-locker >/dev/null && echo "bloqueio=ok" || echo "bloqueio=FALTA"
+    grep -qE '^panel_items *= *[A-Z]*B' /etc/xdg/tint2/tint2rc && echo "bateria_config=ok" || echo "bateria_config=FALTA"
+    if [ "$(dpkg --print-architecture)" = amd64 ]; then
+        command -v dxvk-setup >/dev/null && echo "dxvk=instalado" || echo "dxvk=FALTA"
+    fi
     echo "--- free -m"
     free -m
     echo "--- processos por RSS (KiB)"
@@ -140,6 +146,7 @@ testar_android() {
         sleep 5
     done
     echo "android=ok"
+    echo "android_idioma=$(waydroid shell -- getprop persist.sys.locale 2>/dev/null)"
     # Antes de abrir um app, a janela do Android tem que estar escondida.
     if como_usuario xdotool search --onlyvisible --name '^(Android|Weston Compositor)' >/dev/null; then
         echo "android_janela=FALTA_ESCONDER"
@@ -192,6 +199,13 @@ testar_android() {
     [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe 64
     sleep 5
     [ "$(dpkg --print-architecture)" = amd64 ] && testar_android
+    # Bateria simulada (módulo de teste do kernel), só para a captura da barra.
+    if modprobe test_power 2>/dev/null; then
+        sleep 3; pkill -x tint2; sleep 1; como_usuario setsid -f tint2 >/dev/null 2>&1
+        sleep 5; echo "WINLU-SHOT bateria"; sleep 8
+    else
+        echo "bateria_simulada=indisponivel"
+    fi
     echo "WINLU-END"
 } > "$OUT"
 
