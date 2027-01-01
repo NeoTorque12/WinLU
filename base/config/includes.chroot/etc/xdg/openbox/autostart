@@ -2,6 +2,8 @@
 # Copyright (C) 2026 Projeto WinLU
 pcmanfm --desktop &
 tint2 &
+winlu-windows >/tmp/winlu-windows.log 2>&1 &
+winlu-android-session >/tmp/winlu-android.log 2>&1 &
 # Usado só nos testes: registra se o usuário da sessão pode desligar o PC.
 if grep -q winlu.measure /proc/cmdline; then
     busctl call org.freedesktop.login1 /org/freedesktop/login1 \

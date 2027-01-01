@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+[Desktop Entry]
+Type=Application
+Name=Programa do Windows
+Exec=/usr/local/bin/winlu-exe %f
+Icon=winlu
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msdos-program;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ole-storage;

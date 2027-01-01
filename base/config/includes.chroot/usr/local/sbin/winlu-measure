@@ -5,6 +5,8 @@
 # Usado só nos testes (parâmetro de kernel "winlu.measure"): espera a sessão
 # gráfica, deixa o sistema assentar e envia um relatório pela porta serial.
 OUT=/dev/ttyS0
+# Mensagens do kernel não podem se misturar ao relatório na porta serial.
+dmesg -n 1
 
 falhar() {
     {
@@ -41,12 +43,103 @@ sleep 90
         pgrep -x "$p" >/dev/null && echo "$p=ok" || echo "$p=FALTA"
     done
     echo "desligar=$(cut -d'"' -f2 /tmp/winlu-poweroff 2>/dev/null)"
-    for c in winlu-diag winlu-menu jgmenu lxterminal mousepad free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
+    for c in wmctrl winlu-exe winlu-diag winlu-menu jgmenu lxterminal mousepad free ps top htop lscpu lsblk lspci lsusb lshw dmidecode; do
         PATH="$PATH:/usr/sbin:/sbin" command -v "$c" >/dev/null || echo "ferramenta_ausente=$c"
     done
     echo "--- free -m"
     free -m
     echo "--- processos por RSS (KiB)"
     ps -eo rss,user,comm --sort=-rss | head -n 16
+} > /tmp/winlu-report
+
+# Abre programas Windows como o usuário faria (duplo clique = "gio open").
+como_usuario() {
+    runuser -u winlu -- env DISPLAY=:0 XAUTHORITY=/home/winlu/.Xauthority \
+        XDG_RUNTIME_DIR="/run/user/$(id -u winlu)" HOME=/home/winlu "$@"
+}
+# Os programas de teste vêm em um segundo CD, montado pelo teste automático.
+mkdir -p /mnt/testes
+mount -o ro /dev/disk/by-label/WINLUTEST /mnt/testes
+
+testar_exe() {  # $1 = 32 ou 64
+    cp "/mnt/testes/teste$1.exe" "/tmp/teste$1.exe" || { echo "windows_$1=SEM_ARQUIVO"; return; }
+    chmod 644 "/tmp/teste$1.exe"
+    como_usuario gio open "/tmp/teste$1.exe" >>/tmp/winlu-exe.log 2>&1 &
+    n=0
+    until como_usuario wmctrl -l 2>/dev/null | grep -q "WinLU teste $1"; do
+        n=$((n + 1))
+        if [ "$n" -gt 120 ]; then
+            echo "windows_$1=FALTA"; tail -n 15 /tmp/winlu-exe.log; return
+        fi
+        sleep 1
+    done
+    echo "windows_$1=ok"
+}
+
+testar_android() {
+    inicio=$(date +%s)
+    n=0
+    until [ "$(como_usuario waydroid prop get sys.boot_completed 2>/dev/null)" = 1 ]; do
+        n=$((n + 1))
+        if [ "$n" -gt 180 ]; then
+            echo "android=FALTA"
+            como_usuario waydroid status 2>&1
+            tail -n 25 /var/lib/waydroid/waydroid.log
+            tail -n 15 /tmp/winlu-android.log
+            journalctl -b --no-pager -u winlu-android -u waydroid-container | tail -n 15
+            df -h /
+            return
+        fi
+        sleep 5
+    done
+    echo "android=ok"
+    echo "android_espera_s=$(($(date +%s) - inicio))"
+    cp /mnt/testes/teste.apk /tmp/teste.apk
+    chmod 644 /tmp/teste.apk
+    como_usuario gio open /tmp/teste.apk >>/tmp/winlu-apk.log 2>&1 &
+    n=0
+    until como_usuario waydroid app list 2>/dev/null | grep -q org.fdroid.fdroid; do
+        n=$((n + 1))
+        if [ "$n" -gt 60 ]; then
+            echo "apk=FALTA"
+            como_usuario waydroid status 2>&1
+            echo "--- apps"; como_usuario waydroid app list 2>&1 | grep packageName | head -n 20
+            echo "--- apk.log"; tail -n 15 /tmp/winlu-apk.log
+            echo "--- waydroid.log"; tail -n 15 /var/lib/waydroid/waydroid.log
+            echo "--- janelas"; como_usuario wmctrl -l
+            return
+        fi
+        sleep 5
+    done
+    echo "apk=ok"
+    # Fecha os programas Windows para a captura mostrar só o Android.
+    como_usuario wmctrl -c "WinLU teste 64"
+    como_usuario wmctrl -c "WinLU teste 32"
+    sleep 150
+    echo "--- diagnostico android"
+    waydroid shell -- dumpsys window 2>&1 | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4
+    waydroid shell -- dumpsys power 2>&1 | grep -E 'mWakefulness=|mHoldingDisplay' | head -n 2
+    waydroid shell -- getprop 2>&1 | grep -E 'ro.hardware.(egl|gralloc)|bootanim'
+    waydroid shell -- screencap -p 2>/dev/null > /tmp/android.png
+    echo "screencap_bytes=$(stat -c %s /tmp/android.png)"
+    como_usuario wmctrl -lG
+    awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{s=$2} /^SwapFree:/{f=$2}
+         END{printf "used_android_mib=%d\nswap_android_mib=%d\n", (t-a)/1024, (s-f)/1024}' /proc/meminfo
+}
+
+{
+    cat /tmp/winlu-report
+    pgrep -f wineserver >/dev/null && echo "wineserver=ok" || echo "wineserver=FALTA"
+    echo "wine=$(wine --version 2>/dev/null)"
+    echo "ambiente_windows=$(du -sh /home/winlu/.wine 2>/dev/null | cut -f1)"
+    echo "disco_livre_ram=$(df -h --output=avail / | tail -n1 | tr -d ' ')"
+    testar_exe 32
+    [ "$(dpkg --print-architecture)" = amd64 ] && testar_exe 64
+    sleep 5
+    [ "$(dpkg --print-architecture)" = amd64 ] && testar_android
     echo "WINLU-END"
 } > "$OUT"
+
+# Ao terminar o serviço, o systemd encerraria os programas abertos acima.
+# Ficam abertos até o teste capturar a tela e desligar a máquina.
+sleep 600

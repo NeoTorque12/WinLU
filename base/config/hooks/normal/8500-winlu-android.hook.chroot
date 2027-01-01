@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+#
+# Compatibilidade com aplicativos Android (Waydroid + imagem LineageOS oficial
+# do projeto Waydroid, sem serviços do Google). Somente x86-64.
+set -e
+[ "$(dpkg --print-architecture)" = amd64 ] || exit 0
+export DEBIAN_FRONTEND=noninteractive
+
+echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/winlu-backports.list
+apt-get update
+apt-get install -y --install-recommends -t trixie-backports waydroid
+apt-get install -y weston xdotool unzip ca-certificates
+python3 /usr/local/lib/winlu/baixar-android.py /usr/share/waydroid-extra/images
+apt-get clean
+systemctl enable winlu-android.service waydroid-container.service

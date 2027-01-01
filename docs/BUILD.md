@@ -5,7 +5,8 @@
 - Linux x86-64 com Docker (recomendado), ou Debian nativo da mesma versão da
   imagem com o pacote `live-build`.
 - Acesso aos repositórios do Debian.
-- Cerca de 10 GB livres em disco (folga recomendada).
+- Cerca de 25 GB livres em disco (folga recomendada).
+- No amd64, o build também baixa a imagem Android de `ota.waydro.id`.
 
 ## Com Docker
 

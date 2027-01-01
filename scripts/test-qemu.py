@@ -68,6 +68,7 @@ def main():
     parser.add_argument("--memory", default="2048", help="MiB")
     parser.add_argument("--cpu", help="modelo de CPU do QEMU (ex.: pentium3)")
     parser.add_argument("--out", default="test-results")
+    parser.add_argument("--test-cd", help="ISO com os programas de teste")
     parser.add_argument("--timeout", type=int, default=900, help="segundos")
     args = parser.parse_args()
 
@@ -84,6 +85,8 @@ def main():
             "-serial", f"file:{serial}",
             "-monitor", f"unix:{sock},server,nowait",
         ]
+        if args.test_cd:
+            command += ["-drive", f"file={args.test_cd},media=cdrom,index=3"]
         if os.access("/dev/kvm", os.W_OK):
             command += ["-enable-kvm"]
         else:
@@ -97,7 +100,7 @@ def main():
                 "-kernel", kernel, "-initrd", initrd, "-append",
                 "boot=live components username=winlu user-fullname=WinLU hostname=winlu "
                 "locales=pt_BR.UTF-8 timezone=America/Sao_Paulo "
-                "noautologin noxautologin "
+                "noautologin noxautologin overlay-size=75% "
                 "console=ttyS0,115200 console=tty0 winlu.measure",
             ]
         elif args.mode == "uefi":
@@ -154,7 +157,7 @@ def main():
             print(body)
             with open(os.path.join(args.out, "memoria.txt"), "w") as handle:
                 handle.write(body + "\n")
-            ok = (ok and "FALTA" not in body and "desligar=yes" in body
+            ok = (ok and "FALTA" not in body and "SEM_ARQUIVO" not in body and "desligar=yes" in body
                   and "ferramenta_ausente" not in body)
         else:
             print(text[-6000:])

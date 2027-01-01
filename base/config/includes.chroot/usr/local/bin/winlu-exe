@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Abre um programa ou instalador do Windows.
+# Sem wine-mono/gecko no Debian: evita os avisos de instalação deles.
+export WINEDLLOVERRIDES="mscoree,mshtml=${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
+case "$1" in
+    *.[Mm][Ss][Ii]) exec wine msiexec /i "$(winepath -w "$1")" ;;
+    *) exec wine start /unix "$@" ;;
+esac

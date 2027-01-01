@@ -49,13 +49,13 @@ lb config \
   --memtest none \
   --binary-images iso-hybrid \
   --iso-volume "WinLU $ARCH" \
-  --bootappend-live "boot=live components quiet username=winlu user-fullname=WinLU hostname=winlu locales=pt_BR.UTF-8 timezone=America/Sao_Paulo noautologin noxautologin"
+  --bootappend-live "boot=live components quiet username=winlu user-fullname=WinLU hostname=winlu locales=pt_BR.UTF-8 timezone=America/Sao_Paulo noautologin noxautologin overlay-size=75%"
 
 lb build
 
 ISO=$(find . -maxdepth 1 -name '*.iso' | head -n1)
 [ -n "$ISO" ] || { echo "Nenhuma ISO foi gerada." >&2; exit 1; }
-cp "$ISO" "$OUT/winlu-$ARCH.iso"
+mv "$ISO" "$OUT/winlu-$ARCH.iso"
 cp ./*.packages "$OUT/winlu-$ARCH.packages" 2>/dev/null || true
 (cd "$OUT" && sha256sum "winlu-$ARCH.iso" > "winlu-$ARCH.iso.sha256")
 echo "Imagem pronta: $OUT/winlu-$ARCH.iso"

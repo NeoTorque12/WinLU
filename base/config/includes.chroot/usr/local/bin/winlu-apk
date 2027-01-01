@@ -1,0 +1,21 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Projeto WinLU
+# Instala um .apk e abre o aplicativo (duplo clique no arquivo).
+pacotes() { waydroid app list 2>/dev/null | sed -n 's/^packageName: //p' | sort; }
+
+# Espera o Android terminar de ligar e mostra a janela.
+winlu-android || exit 1
+antes=$(mktemp)
+pacotes > "$antes"
+waydroid app install "$1"
+n=0
+while [ "$n" -lt 120 ]; do
+    novo=$(pacotes | comm -13 "$antes" - | head -n1)
+    [ -n "$novo" ] && break
+    n=$((n + 2))
+    sleep 2
+done
+rm -f "$antes"
+# Se já estava instalado, não há pacote novo; a janela do Android fica aberta.
+[ -z "${novo:-}" ] || winlu-android "$novo"

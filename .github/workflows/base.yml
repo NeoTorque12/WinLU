@@ -4,9 +4,9 @@ name: base
 
 on:
   push:
-    paths: ['base/**', 'scripts/**', '.github/workflows/base.yml']
+    paths: ['base/**', 'tests/**', 'scripts/**', '.github/workflows/base.yml']
   pull_request:
-    paths: ['base/**', 'scripts/**', '.github/workflows/base.yml']
+    paths: ['base/**', 'tests/**', 'scripts/**', '.github/workflows/base.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,9 +22,12 @@ jobs:
     env:
       # A imagem 32-bit é testada com uma CPU sem modo 64-bit (e sem SSE2).
       CPU_ARG: ${{ matrix.arch == 'i386' && '--cpu pentium3' || '' }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+
+      - name: Liberar espaço em disco
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
 
       - name: Construir a ISO
         run: scripts/build-docker.sh ${{ matrix.arch }}
@@ -32,12 +35,20 @@ jobs:
       - name: Preparar o QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-data ovmf xorriso imagemagick gcc-mingw-w64
           sudo chmod 666 /dev/kvm
+
+      - name: Compilar os programas Windows de teste
+        run: |
+          mkdir testes
+          i686-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste32.exe
+          x86_64-w64-mingw32-gcc -O2 -mwindows tests/janela-windows.c -o testes/teste64.exe
+          curl -fsSL -o testes/teste.apk https://f-droid.org/F-Droid.apk
+          xorriso -as mkisofs -J -r -V WINLUTEST -o testes.iso testes
 
       - name: Testar (medição com 2 GB)
         run: |
-          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode measure $CPU_ARG
+          scripts/test-qemu.py out/winlu-${{ matrix.arch }}.iso --mode measure --test-cd testes.iso --timeout 2400 $CPU_ARG
           size=$(stat -c %s out/winlu-${{ matrix.arch }}.iso)
           report=$( (echo "iso_bytes=$size"; cat test-results/memoria.txt) | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
           echo "::notice title=memoria-${{ matrix.arch }}::$report"
@@ -80,6 +91,10 @@ jobs:
       - name: Publicar o log do teste em caso de falha
         if: failure()
         run: |
+          if [ -s test-results/memoria.txt ]; then
+            report=$(grep -vE '^ *[0-9]+ ' test-results/memoria.txt | head -c 30000 | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')
+            echo "::error title=relatorio::$report"
+          fi
           for f in bios.txt uefi.txt test-results/serial-*.log; do
             [ -s "$f" ] || continue
             tail=$(tail -c 3000 "$f" | tr -d '\r' | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')

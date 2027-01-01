@@ -3,6 +3,7 @@ Arquivos,pcmanfm,/usr/share/icons/hicolor/scalable/apps/winlu-arquivos.svg
 Editor de texto,mousepad,/usr/share/icons/hicolor/scalable/apps/winlu-editor.svg
 Diagnóstico,winlu-diag-window,/usr/share/icons/hicolor/scalable/apps/winlu-diagnostico.svg
 Processos (htop),lxterminal -e htop,/usr/share/icons/hicolor/scalable/apps/winlu-processos.svg
+Android,winlu-android,/usr/share/icons/hicolor/scalable/apps/winlu-android.svg
 ^sep()
 Sair da sessão,openbox --exit,/usr/share/icons/hicolor/scalable/apps/winlu-sair.svg
 Reiniciar,systemctl reboot,/usr/share/icons/hicolor/scalable/apps/winlu-reiniciar.svg
