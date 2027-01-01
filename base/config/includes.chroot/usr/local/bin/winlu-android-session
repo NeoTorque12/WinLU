@@ -25,6 +25,8 @@ while true; do
     done
     if [ -n "$janela" ]; then
         wmctrl -i -r "$janela" -N Android
+        # O Weston precisa terminar de criar a saída antes de ser minimizado.
+        sleep 2
         xdotool windowminimize "$janela"
     fi
     WAYLAND_DISPLAY=winlu-android waydroid session start &

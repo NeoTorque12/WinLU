@@ -93,7 +93,7 @@ jobs:
           shopt -s nullglob
           shots=(test-results/desktop.ppm test-results/i[0-9]*.ppm test-results/login.ppm test-results/tarefas.ppm test-results/navegador.ppm)
           [ ${#shots[@]} -gt 0 ] || shots=(test-results/desktop.ppm)
-          montage "${shots[@]}" -tile 3x -geometry 520x325+3+3 -colors 24 PNG8:test-results/mosaico.png
+          montage "${shots[@]}" -tile 3x -geometry 520x325+3+3 -colors 12 PNG8:test-results/mosaico.png
           ls -l test-results/*.ppm mosaico* test-results/mosaico.png || true
 
       - name: Publicar o mosaico (1)

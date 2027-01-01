@@ -85,6 +85,44 @@ testar_exe() {  # $1 = 32 ou 64
     echo "windows_$1=ok"
 }
 
+# Porcentagem da janela do Android que não está preta.
+tela_android() {
+    como_usuario scrot -o /tmp/tela.png
+    # shellcheck disable=SC2046
+    python3 - $(como_usuario wmctrl -lG | awk '$NF == "Android" { print $3, $4, $5, $6; exit }') <<'FIM'
+import sys
+import gi
+
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+
+if len(sys.argv) < 5:
+    sys.exit(print(0))
+x, y, w, h = map(int, sys.argv[1:5])
+img = GdkPixbuf.Pixbuf.new_from_file("/tmp/tela.png")
+dados, passo, n = img.get_pixels(), img.get_rowstride(), img.get_n_channels()
+pontos = [max(dados[j * passo + i * n:j * passo + i * n + 3]) > 24
+          for j in range(max(y, 0) + 40, min(y + h, img.get_height()) - 10, 7)
+          for i in range(max(x, 0) + 10, min(x + w, img.get_width()) - 10, 7)]
+print(100 * sum(pontos) // max(len(pontos), 1))
+FIM
+}
+
+conferir_tela() {
+    pct=$(tela_android)
+    echo "android_tela_pct=$pct"
+    if [ "${pct:-0}" -ge 5 ]; then echo "android_tela=ok"; return; fi
+    # Preta: registra qual ação faz a imagem voltar, para orientar a correção.
+    id=$(como_usuario wmctrl -l | awk '$NF == "Android" { print $1; exit }')
+    como_usuario xdotool windowsize "$id" 421 700; sleep 10
+    echo "apos_redimensionar=$(tela_android)"
+    waydroid shell -- input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 15
+    echo "apos_tecla_inicio=$(tela_android)"
+    como_usuario waydroid show-full-ui >/dev/null 2>&1; sleep 15
+    echo "apos_full_ui=$(tela_android)"
+    echo "android_tela=FALTA"
+}
+
 testar_android() {
     inicio=$(date +%s)
     n=0
@@ -139,6 +177,7 @@ testar_android() {
     waydroid shell -- screencap -p 2>/dev/null > /tmp/android.png
     echo "screencap_bytes=$(stat -c %s /tmp/android.png)"
     como_usuario wmctrl -lG
+    conferir_tela
     awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^SwapTotal:/{s=$2} /^SwapFree:/{f=$2}
          END{printf "used_android_mib=%d\nswap_android_mib=%d\n", (t-a)/1024, (s-f)/1024}' /proc/meminfo
 }

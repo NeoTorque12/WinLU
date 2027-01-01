@@ -15,7 +15,4 @@ grep -q '</keyboard>' /etc/xdg/openbox/rc.xml
 sed -i 's|</keyboard>|<keybind key="Super_L"><action name="Execute"><command>winlu-menu</command></action></keybind>\n<keybind key="C-S-Escape"><action name="Execute"><command>winlu-tarefas</command></action></keybind>\n<keybind key="C-A-Delete"><action name="Execute"><command>winlu-tarefas</command></action></keybind>\n<keybind key="Print"><action name="Execute"><command>winlu-captura</command></action></keybind>\n</keyboard>|' /etc/xdg/openbox/rc.xml
 
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
-grep -q '</applications>' /etc/xdg/openbox/rc.xml
-sed -i 's|</applications>|<application title="Weston Compositor*"><iconic>yes</iconic></application>\n</applications>|' /etc/xdg/openbox/rc.xml
-
 gtk-update-icon-cache -q /usr/share/icons/hicolor || true
