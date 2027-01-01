@@ -1,73 +1,49 @@
-# WinLU
+# WinLU OS
 
-**Sistema operacional que integra os ecossistemas Windows, Linux e Android em uma única experiência.**
+> **Projeto em desenvolvimento**
+>
+> O WinLU OS é experimental. Recursos, compatibilidade e desempenho ainda estão em evolução. Não é recomendado como sistema principal nem para armazenar dados importantes.
 
-O WinLU não é apenas mais uma distro Linux com visual de Windows. O objetivo é criar uma plataforma própria, com identidade, interface, ferramentas e tecnologias desenvolvidas especificamente para ela, permitindo executar aplicações dos três ambientes sem reiniciar ou trocar de sistema.
+**Uma experiência que aproxima os mundos Linux, Windows e Android em um só sistema.**
 
-## Visão
+O WinLU OS é um projeto independente que busca oferecer uma experiência de desktop própria, simples e personalizável, com foco em liberdade de escolha, controle do usuário e ampla compatibilidade de aplicações.
 
-- Executar programas Linux nativos, aplicativos Windows (via Wine + melhorias próprias) e apps Android (camada leve) no mesmo sistema.
-- Interface própria, moderna e personalizável.
-- Controle real do usuário: nada inicia sem autorização, serviços desativados permanecem desativados, atualizações não reativam o que foi bloqueado.
-- Suporte desde PCs muito fracos até máquinas potentes.
-- Base: Debian + kernel Linux.
+## O que estamos construindo
 
-## Status atual
+- **Experiência de desktop própria:** interface clara, organizada e personalizável.
+- **Aplicações Linux:** suporte ao ecossistema de programas Linux.
+- **Compatibilidade ampliada:** objetivo de executar aplicações de outros ecossistemas em uma experiência integrada.
+- **Controle do usuário:** configurações transparentes e escolhas respeitadas.
+- **Acessibilidade:** atenção a computadores com diferentes capacidades.
 
-Base bootável (Debian live) com tela de login, área de trabalho, programas Windows (Wine) e aplicativos Android (Waydroid, só x86-64). Experimental, testado apenas em máquina virtual.
+Os recursos podem variar entre versões e arquiteturas. A presença de uma funcionalidade na visão do projeto não significa que ela já esteja disponível em todas as versões.
 
-- [Como construir](docs/BUILD.md)
-- [Como testar](docs/TESTING.md)
-- [Consumo de RAM](docs/RAM.md)
-- [Decisões técnicas](architecture/)
+## Estado do projeto
 
-## Arquitetura planejada (resumo)
+O WinLU está em desenvolvimento e passa por ciclos de implementação, avaliação e melhoria. Ainda não há garantia de compatibilidade com todos os computadores, periféricos, aplicativos ou jogos.
 
-- **Base**: Debian
-- **Linux**: nativo (DEB/APT)
-- **Windows**: Wine + Proton + possível subsistema próprio de compatibilidade
-- **Android**: camada leve (estilo Waydroid)
-- **VM Windows**: opcional (para casos que o Wine não resolve)
-- **Interface**: própria
-- **Controle do usuário**: princípio central do projeto
+Acompanhe os anúncios e as versões publicadas para conhecer o estado real de cada lançamento.
 
-## Estrutura do repositório
+## Downloads
 
-```
-WinLU/
-├── base/                  # Configuração e build da imagem
-├── scripts/               # Build em Docker e testes
-├── docs/                  # Documentação e visão do projeto
-├── architecture/          # Decisões e diagramas de arquitetura
-├── design/                # Identidade visual, logos, conceitos de UI (Gemini)
-├── research/              # Pesquisas técnicas e auditorias
-├── LICENSE
-└── README.md
-```
+Consulte a página de [versões e downloads](https://github.com/NeoTorque12/WinLU/releases). Quando uma versão estiver publicada, suas notas informarão os arquivos disponíveis, as arquiteturas atendidas e as limitações conhecidas.
 
-## Como contribuir
+## Participar
 
-O projeto ainda está em fase de organização. Se quiser ajudar:
+Sugestões, relatos de problemas e propostas são bem-vindos. Use a área de [Issues](https://github.com/NeoTorque12/WinLU/issues) para conversar sobre o projeto de forma organizada.
 
-1. Leia a documentação em `docs/`
-2. Abra uma Issue com ideias, críticas ou propostas
-3. Pull Requests são bem-vindos, especialmente em documentação e pesquisa no momento
+## Licença e avisos
 
-## Equipe / Papéis (atual)
+O código original é distribuído sob **GNU GPL-3.0-or-later**. Componentes de terceiros mantêm suas próprias licenças e condições.
 
-- **Organização e visão**: GPT + Maestro
-- **Código**: Claude
-- **Auditoria técnica, erros e soluções**: Grok
-- **Design e imagens**: Gemini
+- [Licença](LICENSE)
+- [Política de licenciamento](docs/LICENSING.md)
+- [Avisos de componentes de terceiros](docs/THIRD_PARTY_NOTICES.md)
+- [Política de marcas](docs/TRADEMARKS.md)
+- [Avisos e limitações](docs/DISCLAIMER.md)
 
-## Aviso importante
-
-Este é um projeto ambicioso. Compatibilidade total com todos os programas Windows, Linux e Android não é garantida (especialmente anti-cheats de kernel e softwares que dependem de drivers proprietários específicos).
-
-## Licença
-
-Ainda a definir (provavelmente GPL-3.0 ou MIT). Veja o arquivo LICENSE.
+O WinLU é um projeto independente e não é afiliado, patrocinado ou endossado por Microsoft, Google, Debian ou fabricantes mencionados em sua documentação.
 
 ---
 
-Feito com a intenção de dar mais controle e liberdade ao usuário.
+**WinLU OS — liberdade, integração e controle em uma só experiência.**
